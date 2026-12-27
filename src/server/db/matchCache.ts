@@ -31,8 +31,12 @@ export interface MatchCacheEntry {
  */
 export const youtubeMatchCacheMaxAgeMs = 30 * 24 * 60 * 60 * 1000;
 
-const maxAgeMs = (targetService: string): number | null =>
-  targetService === "youtube-music" ? youtubeMatchCacheMaxAgeMs : null;
+/** Whether a row came from or targets YouTube, so the 30-day limit applies. */
+const involvesYouTube = (sourceKey: string, targetService: string): boolean =>
+  targetService === "youtube-music" || sourceKey.startsWith("youtube-music:");
+
+const maxAgeMs = (sourceKey: string, targetService: string): number | null =>
+  involvesYouTube(sourceKey, targetService) ? youtubeMatchCacheMaxAgeMs : null;
 
 export interface MatchCacheReadOptions {
   /**
@@ -64,7 +68,7 @@ const make = Effect.gen(function* () {
       Effect.mapError(databaseError("Failed to read the match cache")),
       Effect.flatMap((rows): Effect.Effect<MatchCacheEntry | null, UpstreamError> => {
         const entry = rows[0] ?? null;
-        const maxAge = maxAgeMs(targetService);
+        const maxAge = maxAgeMs(sourceKey, targetService);
 
         if (entry === null || maxAge === null) return Effect.succeed(entry);
 
@@ -108,7 +112,23 @@ const make = Effect.gen(function* () {
       ),
     );
 
-  return { get, put };
+  /**
+   * Removes rows whose answer is past the 30-day retention limit, including
+   * entries nobody reads again. A read already expires the one row it looks
+   * at; this sweep is what stops an unread YouTube row living forever.
+   */
+  const purgeExpired = (nowMs: number) =>
+    sql<{ sourceKey: string }>`
+      DELETE FROM match_cache
+      WHERE updated_at <= ${nowMs - youtubeMatchCacheMaxAgeMs}
+        AND (target_service = 'youtube-music' OR source_key LIKE 'youtube-music:%')
+      RETURNING source_key AS sourceKey
+    `.pipe(
+      Effect.mapError(databaseError("Failed to purge the match cache")),
+      Effect.map((rows) => rows.length),
+    );
+
+  return { get, put, purgeExpired };
 });
 
 export interface MatchCacheService {
@@ -120,6 +140,8 @@ export interface MatchCacheService {
   readonly put: (
     entry: MatchCacheEntry,
   ) => Effect.Effect<MatchCacheEntry, UpstreamError>;
+  /** Deletes every YouTube-related row older than its 30-day limit. */
+  readonly purgeExpired: (nowMs: number) => Effect.Effect<number, UpstreamError>;
 }
 
 export class MatchCache extends Context.Service<MatchCache, MatchCacheService>()(

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Accounts } from "../db/accounts";
 import { Identities } from "../db/identities";
 import { Jobs, type JobsService } from "../db/jobs";
+import { MatchCache } from "../db/matchCache";
 import { OAuthStates } from "../db/oauthStates";
 import { Sessions } from "../db/sessions";
 import { createTestDatabase, type TestDatabase } from "../db/testDatabase";
@@ -56,6 +57,7 @@ const harness = (options: Options = {}) => {
         Identities.layer,
         Accounts.layer,
         Jobs.layer,
+        MatchCache.layer,
         Sessions.layer,
         OAuthStates.layer,
         profiles,

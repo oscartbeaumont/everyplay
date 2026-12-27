@@ -12,6 +12,7 @@ import { DatabaseLive } from "./db";
 import { Accounts } from "./db/accounts";
 import { Identities } from "./db/identities";
 import { Jobs as JobsRepo } from "./db/jobs";
+import { MatchCache } from "./db/matchCache";
 import { OAuthStates } from "./db/oauthStates";
 import { Profiles as ProfilesRepo } from "./db/profiles";
 import { Sessions } from "./db/sessions";
@@ -421,6 +422,7 @@ const SyncLayers = Layer.mergeAll(
     Layer.provide(
       Layer.mergeAll(
         JobsRepo.layer,
+        MatchCache.layer,
         OAuthStates.layer,
         Sessions.layer,
       ).pipe(Layer.provide(DatabaseLayer)),

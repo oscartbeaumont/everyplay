@@ -4,6 +4,7 @@ import { UpstreamError } from "~/api/errors";
 
 import { Identities, type Identity } from "../db/identities";
 import { Jobs } from "../db/jobs";
+import { MatchCache } from "../db/matchCache";
 import { OAuthStates } from "../db/oauthStates";
 import { Sessions } from "../db/sessions";
 import { ServiceAvailability, type AvailabilitySource } from "../availability";
@@ -75,6 +76,7 @@ const make = (
   | Identities
   | Jobs
   | JobHubs
+  | MatchCache
   | ProfileService
   | MusicServices
   | OAuthStates
@@ -84,6 +86,7 @@ const make = (
     const identities = yield* Identities;
     const jobs = yield* Jobs;
     const hubs = yield* JobHubs;
+    const matchCache = yield* MatchCache;
     const profiles = yield* ProfileService;
     const music = yield* MusicServices;
     const sessions = yield* Sessions;
@@ -187,6 +190,9 @@ const make = (
       const removed = yield* jobs.removeExpiredBefore(cutoff);
       const hubsRemoved = yield* removeHubs(removed);
 
+      // YouTube's 30-day storage limit applies to rows nobody reads again too.
+      yield* matchCache.purgeExpired(at);
+
       return {
         paused,
         flagged,
@@ -215,6 +221,7 @@ export class DailyMaintenance extends Context.Service<
     | Identities
     | Jobs
     | JobHubs
+    | MatchCache
     | ProfileService
     | OAuthStates
     | Sessions

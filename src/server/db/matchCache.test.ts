@@ -103,6 +103,66 @@ describe("MatchCache", () => {
     expect(entryCount()).toBe(0);
   });
 
+  it("expires a YouTube source answer even when the target is not YouTube", async () => {
+    const youtubeSource = {
+      ...entry,
+      sourceKey: "youtube-music:dQw4w9WgXcQ",
+      targetService: "spotify",
+    };
+
+    await run((cache) => cache.put(youtubeSource));
+
+    const expired = await run((cache) =>
+      cache.get(youtubeSource.sourceKey, "spotify", {
+        now: youtubeSource.updatedAt + youtubeMatchCacheMaxAgeMs,
+      }),
+    );
+
+    expect(expired).toBeNull();
+    expect(entryCount()).toBe(0);
+  });
+
+  it("purges unread YouTube rows after their 30-day limit", async () => {
+    const youtubeTarget = {
+      ...entry,
+      sourceKey: "isrc:OLD",
+      targetService: "youtube-music",
+      updatedAt: 1_000,
+    };
+    const youtubeSource = {
+      ...entry,
+      sourceKey: "youtube-music:dQw4w9WgXcQ",
+      targetService: "spotify",
+      updatedAt: 1_000,
+    };
+    const kept = {
+      ...entry,
+      sourceKey: "isrc:KEPT",
+      targetService: "spotify",
+      updatedAt: 1_000,
+    };
+
+    await run((cache) =>
+      Effect.gen(function* () {
+        yield* cache.put(youtubeTarget);
+        yield* cache.put(youtubeSource);
+        yield* cache.put(kept);
+      }),
+    );
+
+    const removed = await run((cache) =>
+      cache.purgeExpired(1_000 + youtubeMatchCacheMaxAgeMs),
+    );
+
+    expect(removed).toBe(2);
+    expect(
+      test.database
+        .prepare("SELECT source_key AS sourceKey FROM match_cache")
+        .all()
+        .map((row) => (row as { sourceKey: string }).sourceKey),
+    ).toEqual(["isrc:KEPT"]);
+  });
+
   it("keeps answers for services without a retention limit", async () => {
     await run((cache) => cache.put(entry));
 
