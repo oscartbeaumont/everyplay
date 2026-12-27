@@ -80,6 +80,22 @@ export function enabledServices(config: LandingConfigSource): readonly ServiceId
   return landingServiceOrder.filter((id) => config.services[id]?.enabled === true);
 }
 
+/** The documented fallback when a render has no availability snapshot. */
+export const fallbackEnabledServices: readonly ServiceId[] = ["spotify"];
+
+/**
+ * The services a page may offer on its first render.
+ *
+ * Production embeds the server's availability snapshot in the document, so
+ * both the server HTML and the hydrated page get the same answer. The fallback
+ * only covers a render without middleware, such as a component test.
+ */
+export function initialEnabledServices(
+  config: LandingConfigSource | null,
+): readonly ServiceId[] {
+  return config === null ? fallbackEnabledServices : enabledServices(config);
+}
+
 /**
  * What the primary call to action says.
  *

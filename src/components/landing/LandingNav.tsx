@@ -1,10 +1,9 @@
 import { createSignal, onSettled, Show } from "solid-js";
 
-import type { ServiceId } from "~/api";
-import { api } from "~/client/api";
+import { readConfigSnapshot } from "~/client/config";
 import { useSession } from "~/client/session";
 import { AccountMenu } from "~/components/AccountMenu";
-import { enabledServices } from "~/lib/landing";
+import { initialEnabledServices } from "~/lib/landing";
 import { HeaderLogo } from "~/ui/Logo";
 
 import { ArrowRightIcon } from "./Icons";
@@ -20,34 +19,16 @@ import { LandingSignInAction } from "./LandingSignInAction";
  * its space reserved so the logo does not move.
  *
  * Signed out, the button opens the same dialog as the hero and final call to
- * action. The flags start at the documented Spotify default and are refined
- * after hydration, so the server and first client render still agree.
+ * action. The service list comes from the embedded server snapshot, so the
+ * button and dialog agree with the server HTML from the first paint.
  */
 export function LandingNav() {
   const session = useSession();
   const [ready, setReady] = createSignal(false);
-  const [enabled, setEnabled] = createSignal<readonly ServiceId[]>(["spotify"]);
+  const enabled = initialEnabledServices(readConfigSnapshot());
 
   onSettled(() => {
     setReady(true);
-
-    if (session.signedIn()) return;
-
-    void api
-      .config()
-      .then((config) => {
-        const next = enabledServices(config);
-
-        setEnabled((current) =>
-          current.length === next.length &&
-          current.every((service, index) => service === next[index])
-            ? current
-            : next,
-        );
-      })
-      .catch(() => {
-        // The documented default is enough to keep the sign-in button usable.
-      });
   });
 
   return (
@@ -74,7 +55,7 @@ export function LandingNav() {
             when={session.signedIn()}
             fallback={
               <LandingSignInAction
-                enabled={enabled()}
+                enabled={enabled}
                 class="no-underline inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-control bg-ink px-3.5 text-small font-semibold text-white transition-colors duration-[var(--dur-hover)] hover:bg-ink/90 md:h-10 md:px-4"
               >
                 Sign in

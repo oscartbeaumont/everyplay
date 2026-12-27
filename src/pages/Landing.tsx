@@ -1,9 +1,8 @@
-import { createSignal, onSettled, Show } from "solid-js";
+import { Show } from "solid-js";
 
-import type { ServiceId } from "~/api";
-import { api } from "~/client/api";
+import { readConfigSnapshot } from "~/client/config";
 import { useSession } from "~/client/session";
-import { enabledServices } from "~/lib/landing";
+import { initialEnabledServices } from "~/lib/landing";
 
 import { FinalCta } from "~/components/landing/FinalCta";
 import { HeroMosaic } from "~/components/landing/HeroMosaic";
@@ -28,33 +27,13 @@ const trust = [
  * The signed-in dashboard lives at `/overview`, so a signed-in visitor who
  * opens the site root still sees the product story rather than their stats.
  *
- * The flags start at the documented defaults (Spotify only) so the server and
- * the first client render agree; `/api/config` refines them after hydration.
+ * The service list comes from the snapshot the server embedded in the document,
+ * so the first paint already has the live services and nothing changes after
+ * hydration. A page rendered without the snapshot falls back to Spotify only.
  */
 export default function LandingPage() {
   const session = useSession();
-  const [enabled, setEnabled] = createSignal<readonly ServiceId[]>(["spotify"]);
-
-  onSettled(() => {
-    void api
-      .config()
-      .then((config) => {
-        const next = enabledServices(config);
-
-        // Keep the first signal value when the flags match the documented
-        // defaults, so the service list does not rebuild identical rows.
-        setEnabled((current) =>
-          current.length === next.length &&
-          current.every((service, index) => service === next[index])
-            ? current
-            : next,
-        );
-      })
-      .catch(() => {
-        // The defaults are the documented pre-launch answer; a failed config
-        // request must not blank the page.
-      });
-  });
+  const enabled = initialEnabledServices(readConfigSnapshot());
 
   return (
     <div class="flex min-h-dvh flex-col bg-paper">
@@ -89,7 +68,7 @@ export default function LandingPage() {
                 </span>
               </p>
 
-              <StartActions enabled={enabled()} class="mt-6 md:mt-7" />
+              <StartActions enabled={enabled} class="mt-6 md:mt-7" />
 
               <Show when={!session.signedIn()}>
                 <p class="mt-4 max-w-[520px] text-small leading-[1.5] text-mute md:mt-5">
@@ -112,9 +91,9 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <ServicePills enabled={enabled()} />
+        <ServicePills enabled={enabled} />
         <PrivacySection />
-        <FinalCta enabled={enabled()} />
+        <FinalCta enabled={enabled} />
       </main>
 
       <LandingFooter />

@@ -9,6 +9,7 @@ import {
   formatCount,
   formatHours,
   formatPlaybackTime,
+  initialEnabledServices,
   landingServiceOrder,
   landingServices,
   needsServicePicker,
@@ -69,6 +70,13 @@ describe("landing services", () => {
     };
 
     expect(enabledServices(partial)).toEqual(["spotify"]);
+  });
+
+  it("uses the embedded snapshot when present and falls back to Spotify", () => {
+    expect(
+      initialEnabledServices(config(["spotify", "youtube-music"])),
+    ).toEqual(["spotify", "youtube-music"]);
+    expect(initialEnabledServices(null)).toEqual(["spotify"]);
   });
 
   it("offers only the live services to sign in with, in display order", () => {

@@ -4,7 +4,9 @@ import { createEffect, createMemo, createSignal, For, onSettled, Show } from "so
 import type { ServiceId } from "~/api";
 import { capture, loginFailureReason } from "~/client/analytics";
 import { api } from "~/client/api";
+import { readConfigSnapshot } from "~/client/config";
 import { clearReloginNotice, readReloginNotice } from "~/client/session";
+import { enabledServices as enabledServicesFromConfig } from "~/lib/landing";
 import { ServiceIcon } from "~/ui/ServiceIcon";
 import { serviceLabels } from "~/ui/services";
 import {
@@ -30,8 +32,11 @@ import {
  */
 export default function SignInPage() {
   const [params] = useSearchParams();
+  const snapshot = readConfigSnapshot();
+  const initialServices =
+    snapshot === null ? null : enabledServicesFromConfig(snapshot);
   const [enabledServices, setEnabledServices] = createSignal<ServiceId[] | null>(
-    null,
+    initialServices === null ? null : [...initialServices],
   );
   // Read after hydration, so the first client render matches the server's.
   const [relogin, setRelogin] = createSignal(false);
@@ -79,6 +84,8 @@ export default function SignInPage() {
       clearLoginAttempt(window.sessionStorage);
       capture("login_failed", { reason });
     }
+
+    if (initialServices !== null) return;
 
     void api
       .config()
@@ -174,10 +181,9 @@ export default function SignInPage() {
           <Show
             when={enabledServices() !== null}
             fallback={
-              // The server renders the documented default (Spotify) as a real
-              // link before `/api/config` answers, so a crawler or a visitor
-              // whose JavaScript fails still sees the primary action. The
-              // resolved list replaces it once the client knows the flags.
+              // A page rendered without the embedded availability snapshot
+              // (for example a component test) still shows the documented
+              // Spotify fallback until `/api/config` answers.
               <div class="grid gap-3">
                 <a
                   href={startUrl("spotify")}

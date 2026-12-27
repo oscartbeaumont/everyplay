@@ -455,7 +455,7 @@ A disabled service:
 
 Its existing plays still count in stats, labelled by source.
 
-The client gets the snapshot through `GET /api/config` (and SSR) as `{ services: { [id]: { enabled, capabilities } } }`.
+The client gets the snapshot through `GET /api/config` and the SSR document (`ss-config`) as `{ services: { [id]: { enabled, capabilities } } }`. Pages that draw service choices on their first paint read the embedded snapshot, so they do not render one set of services and swap it after hydration.
 
 **Local development and tests:** `SERVICE_OVERRIDE` (JSON text var, dev only) can turn any service on or off for a local run; production never has that binding. Tests inject a `ServiceAvailability` layer.
 

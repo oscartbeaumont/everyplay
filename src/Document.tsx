@@ -7,6 +7,11 @@ import {
   serializePublicProfile,
 } from "./client/profilePage";
 import {
+  configElementId,
+  readConfigSnapshot,
+  serializeConfig,
+} from "./client/config";
+import {
   readSessionSnapshot,
   serializeSession,
   sessionElementId,
@@ -116,6 +121,14 @@ export default function Document(props: { children?: JSX.Element }) {
           id={sessionElementId}
           type="application/json"
           innerHTML={serializeSession(readSessionSnapshot())}
+        />
+        {/* The service availability for this request. The first client render
+            adopts it before hydration, so the landing page does not render
+            Spotify alone and then swap in every live service. */}
+        <script
+          id={configElementId}
+          type="application/json"
+          innerHTML={serializeConfig(readConfigSnapshot())}
         />
         {/* A public profile is server-rendered, so the same view has to reach
             the browser for hydration. Empty on every other page. */}

@@ -25,6 +25,7 @@ const makeMiddleware = (
     signedIn?: boolean;
     sessionFailure?: boolean;
     devSession?: (request: Request) => Promise<Response | null>;
+    resolveConfig?: () => Promise<object | null>;
     resolvePublicProfile?: (
       request: Request,
     ) => Promise<PublicProfilePage | null>;
@@ -47,6 +48,7 @@ const makeMiddleware = (
       return options.signedIn === true ? {} : null;
     },
     devSession: options.devSession,
+    resolveConfig: options.resolveConfig,
     resolvePublicProfile: options.resolvePublicProfile,
     handleSitemap: options.handleSitemap,
   });
@@ -89,6 +91,7 @@ const callOn = (
   const locals = {
     session: undefined as object | null | undefined,
     profile: undefined as object | null | undefined,
+    config: undefined as object | null | undefined,
   };
   const event = {
     request: new Request(`${productionOrigin}${path}`, {
@@ -396,6 +399,53 @@ describe("share card images", () => {
     expect(response.status).toBe(200);
     expect(handleImage).toHaveBeenCalledOnce();
     expect(apiHandler).not.toHaveBeenCalled();
+  });
+});
+
+describe("page availability snapshot", () => {
+  const snapshot = {
+    services: {
+      spotify: { enabled: true },
+      "youtube-music": { enabled: true },
+    },
+  };
+
+  it("embeds the config snapshot on locals before rendering the page", async () => {
+    const resolveConfig = vi.fn(async () => snapshot);
+    const { response, next, locals } = await call("/", {
+      handler: makeMiddleware({ resolveConfig }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(next).toHaveBeenCalledOnce();
+    expect(resolveConfig).toHaveBeenCalledOnce();
+    expect(locals.config).toEqual(snapshot);
+  });
+
+  it("still renders the page when the snapshot lookup fails", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    try {
+      const { response, next, locals } = await call("/", {
+        handler: makeMiddleware({
+          resolveConfig: async () => {
+            throw new Error("availability unavailable");
+          },
+        }),
+      });
+
+      expect(response.status).toBe(200);
+      expect(next).toHaveBeenCalledOnce();
+      expect(locals.config).toBeNull();
+      expect(consoleError).toHaveBeenCalledWith(
+        "Page config lookup failed",
+        expect.any(Error),
+      );
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });
 

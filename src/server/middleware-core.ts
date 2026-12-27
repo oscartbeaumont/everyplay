@@ -23,6 +23,14 @@ import { parseAuthPath } from "./auth/routes";
 export type PageSession = object;
 
 /**
+ * The service availability snapshot, opaque to the middleware for the same
+ * reason as the page session: the render decodes it with the contract's
+ * schema. Embedding it lets the first paint offer the same services as
+ * `GET /api/config` without waiting for a client request.
+ */
+export type PageConfig = object;
+
+/**
  * A public profile page's answer, resolved before the HTML is written.
  *
  * The view is opaque here for the same reason the page session is: the
@@ -46,6 +54,7 @@ export interface MiddlewareEvent {
   readonly locals?: {
     session?: PageSession | null;
     profile?: object | null;
+    config?: PageConfig | null;
   };
 }
 
@@ -113,6 +122,13 @@ export interface MiddlewareRoutes {
    * signed-in visitor to the sign-in screen.
    */
   resolveSession?(request: Request): Promise<PageSession | null>;
+  /**
+   * The service availability snapshot for this request. Optional so a
+   * middleware without it renders the documented fallback; production wires
+   * the same source as `GET /api/config` so the server HTML and the hydrated
+   * page offer the same services on the first paint.
+   */
+  resolveConfig?(): Promise<PageConfig | null>;
   /**
    * `GET /@name`: the public page's data, a redirect, or a miss, resolved
    * before the render so the HTML and its meta tags are right on the first
@@ -655,6 +671,19 @@ export function createMiddleware(routes: MiddlewareRoutes) {
           headers: { location: "/overview", "cache-control": "no-store" },
         }),
       );
+    }
+
+    // The render embeds this snapshot in the document, so the server HTML and
+    // the hydrated page agree on which services are live and the landing page
+    // never shifts when the answer arrives. A failed lookup degrades to the
+    // documented fallback rather than failing the page.
+    if (routes.resolveConfig !== undefined && event.locals !== undefined) {
+      try {
+        event.locals["config"] = await routes.resolveConfig();
+      } catch (cause) {
+        console.error("Page config lookup failed", cause);
+        event.locals["config"] = null;
+      }
     }
 
     const rendered = await next();

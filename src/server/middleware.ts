@@ -3,6 +3,7 @@ import { Effect, Layer } from "effect";
 
 import { UpstreamError } from "~/api";
 
+import { ServiceAvailability } from "./availability";
 import { createAuthHandler } from "./auth/routes";
 import { createBackupRoutes } from "./backups/routes";
 import { createAppleHandler } from "./handlers/apple";
@@ -218,6 +219,14 @@ export default createMiddleware(
         throw cause;
       }
     },
+    // The same availability source as GET /api/config, embedded in the page
+    // so the landing page and sign-in render live services on the first paint.
+    resolveConfig: async () =>
+      Effect.runPromise(
+        Effect.flatMap(ServiceAvailability, (availability) => availability.snapshot).pipe(
+          Effect.provide(ServiceAvailability.layer(workerEnv)),
+        ),
+      ),
     // The handler itself also requires `DEV_SESSION=on`; wiring it only in
     // development keeps the route out of a production build entirely. It is
     // deliberately not tied to `SERVICE_OVERRIDE`: a local run wants services on
