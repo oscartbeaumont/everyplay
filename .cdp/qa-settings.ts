@@ -439,6 +439,13 @@ export default {
         await page
           .getByText("History sync off — this service writes playlists only.")
           .waitFor();
+        assert.equal(
+          await page
+            .getByRole("switch", { name: "History sync for YouTube Music" })
+            .isDisabled(),
+          true,
+          "YouTube Music writes playlists only, so its sync switch is disabled",
+        );
         await page
           .getByText("History sync paused — reconnect to resume.")
           .waitFor();

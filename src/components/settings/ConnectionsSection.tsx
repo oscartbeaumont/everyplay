@@ -89,7 +89,8 @@ function ConnectionCard(
   const capabilities = () => flags()?.[service()]?.capabilities;
   const enabled = () => flags()?.[service()]?.enabled === true;
   const state = () => connectionState(props.connection.identity, enabled());
-  const canSync = () => capabilities()?.history.api !== "none";
+  const canSync = () =>
+    (capabilities()?.history.api ?? "none") !== "none";
   const needsScopes = () =>
     (capabilities()?.library.playlists ?? "none") !== "none" &&
     missingWriteScopes(service(), props.connection.identity.scopes).length > 0;
@@ -132,6 +133,11 @@ function ConnectionCard(
   };
 
   const identity = () => props.connection.identity;
+  // A service with no history API cannot be switched on. If a connection was
+  // left on before that capability changed, it can still be switched off.
+  const canToggleSync = () =>
+    state() === "connected" &&
+    (canSync() || identity().historySync !== "off");
 
   return (
     <li class="py-4 first:pt-0 last:pb-0">
@@ -154,7 +160,7 @@ function ConnectionCard(
             <SdkSwitch
               aria-label={`History sync for ${label()}`}
               checked={identity().historySync !== "off"}
-              disabled={state() !== "connected"}
+              disabled={!canToggleSync()}
               onCheckedChange={(checked) =>
                 props.onSync(identity().id, checked)
               }
@@ -167,7 +173,11 @@ function ConnectionCard(
                 identity(),
                 state(),
                 label(),
-                { canSync: canSync(), canWrite: capabilities()?.library.playlists !== "none" },
+                {
+                  canSync: canSync(),
+                  canWrite:
+                    (capabilities()?.library.playlists ?? "none") !== "none",
+                },
                 props.now,
               )}
             </p>
@@ -189,6 +199,7 @@ function ConnectionCard(
             <div class="ml-auto flex min-w-0 flex-wrap items-center gap-2">
               <Show
                 when={
+                  canSync() &&
                   identity().historySync === "paused" &&
                   state() !== "needs-reconnect"
                 }

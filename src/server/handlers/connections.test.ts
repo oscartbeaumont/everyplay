@@ -461,6 +461,22 @@ describe("PATCH /api/connections/:id", () => {
     expect(built.enqueue).toHaveBeenCalledWith(["identity-1"]);
   });
 
+  it("refuses to switch on a service with no history API", async () => {
+    built = handlerFor({
+      found: identity({ service: "youtube-music", historySync: "off" }),
+    });
+
+    const response = await built.request("/api/connections/identity-1", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ historySync: "on" }),
+    });
+
+    expect(response.status).toBe(409);
+    expect(built.setHistorySync).not.toHaveBeenCalled();
+    expect(built.enqueue).not.toHaveBeenCalled();
+  });
+
   it("refuses to switch on a connection waiting for a new sign-in", async () => {
     built = handlerFor({ found: identity({ status: "reauth_required" }) });
 
