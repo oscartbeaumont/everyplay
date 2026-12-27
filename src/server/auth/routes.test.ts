@@ -1,6 +1,8 @@
 import { Effect } from "effect";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import type { MergeJobParams } from "~/api/account";
+
 import { randomToken, sha256Base64Url, sha256Hex } from "../crypto";
 import { createTestDatabase, type TestDatabase } from "../db/testDatabase";
 import type {
@@ -14,7 +16,6 @@ import { fakeService } from "../services/testDoubles";
 import { SqliteD1 } from "../sqliteD1";
 import type { AvailabilitySource } from "../availability";
 import { createRateLimiter } from "../rateLimit";
-import { verifyMergeOffer } from "./mergeOffer";
 import {
   callbackPath,
   clearOAuthCookie,
@@ -100,6 +101,15 @@ interface Clock {
 let test: TestDatabase;
 let recorded: Recorded;
 let clock: Clock;
+let startedMerges: MergeJobParams[];
+
+/** Stands in for the merge job the Settings link flow starts automatically. */
+const startMerge = (params: MergeJobParams) =>
+  Effect.sync(() => {
+    startedMerges.push(params);
+
+    return { id: `merge-job-${startedMerges.length}` };
+  });
 
 const makeHandler = (
   options: {
@@ -123,6 +133,7 @@ const makeHandler = (
       windowMs: 60_000,
       now: () => clock.now,
     }),
+    startMerge,
   });
 
 /** A handler on a worktree's local dev origin, which runs over plain http. */
@@ -141,6 +152,7 @@ const makeLocalHandler = () =>
       windowMs: 60_000,
       now: () => clock.now,
     }),
+    startMerge,
   });
 
 let handler: (request: Request) => Promise<Response>;
@@ -153,6 +165,7 @@ beforeEach(() => {
   recorded = {};
   clock = { now: 1_000_000 };
   oauthNonce = "";
+  startedMerges = [];
   handler = makeHandler();
 });
 
@@ -1012,7 +1025,7 @@ describe("link callback", () => {
     expect(identities()[0]?.scopes).toBe("read email");
   });
 
-  it("offers a signed merge when the identity belongs to another account", async () => {
+  it("auto-merges when a Settings link finds the identity on another account", async () => {
     insertAccount("account-a");
     insertAccount("account-b");
     insertIdentity("identity-b", "account-b");
@@ -1023,26 +1036,15 @@ describe("link callback", () => {
       headers: { cookie: `ss_session=${token}` },
     });
 
-    const redirect = location(response);
-
-    expect(redirect.startsWith("/settings/connections/merge?offer=")).toBe(
-      true,
-    );
-
-    const offer = new URL(`${origin}${redirect}`).searchParams.get("offer");
-
-    expect(offer).not.toBeNull();
-
-    const verified = await Effect.runPromise(
-      verifyMergeOffer(tokenKey, offer ?? "", clock.now),
-    );
-
-    expect(verified).toMatchObject({
-      survivorAccountId: "account-a",
-      mergedAccountId: "account-b",
-    });
-    // Nothing moved yet: the merge screen posts the offer back to T22.
+    // Settings never stops at the merge confirmation screen: it queues the
+    // merge into the signed-in account and follows the job.
+    expect(location(response)).toBe("/library/jobs/merge-job-1");
+    expect(startedMerges).toEqual([
+      { survivorAccountId: "account-a", mergedAccountId: "account-b" },
+    ]);
+    // The fresh provider tokens are on the connection before the job moves it.
     expect(identities()[0]?.accountId).toBe("account-b");
+    expect(identities()[0]?.scopes).toBe("read email");
     expect(accounts()).toHaveLength(2);
   });
 });

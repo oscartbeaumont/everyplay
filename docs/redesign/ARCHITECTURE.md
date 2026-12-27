@@ -278,7 +278,7 @@ T07 ports the existing SQL from `src/server/insights.ts` and `src/server/trackin
    - **signin**, identity exists → create a session for its account.
    - **signin**, new identity → create an account (display name and avatar from the identity) plus a private `profiles` row, then create a session.
    - **link**, identity is new or already on this account → attach it.
-   - **link**, identity belongs to **another** account → redirect to `/settings/connections/merge?token=…`. The token is a signed, 10-minute merge offer naming both accounts. See T22.
+   - **link**, identity belongs to **another** account → start a merge of that account into the signed-in one and redirect to the merge job. Settings has already shown the person owns both sides, so it does not stop at the confirmation screen. See T22.
    - **scopes** → update scopes, return to `return`.
 4. Redirect to `return` (default `/`).
 

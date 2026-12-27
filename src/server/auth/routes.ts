@@ -1,6 +1,8 @@
 import { Effect, Layer } from "effect";
 
 import { UpstreamError, type ServiceId } from "~/api";
+import type { MergeJobParams } from "~/api/account";
+import type { TooManyActiveJobs } from "~/api/jobs";
 
 import {
   constantTimeEqual,
@@ -35,7 +37,6 @@ import {
   sessionCookieName,
   sessionCookieOptions,
 } from "../session";
-import { createMergeOffer } from "./mergeOffer";
 import {
   decideAuthOutcome,
   displayNameFor,
@@ -150,6 +151,17 @@ export interface AuthRoutesOptions {
   readonly now?: () => number;
   /** Injected in tests so the per-address window starts from a known clock. */
   readonly rateLimit?: RateLimiter;
+  /**
+   * Starts the merge for a Settings link whose provider identity already
+   * belongs to another account. Settings auto-links instead of stopping at the
+   * merge confirmation screen.
+   */
+  readonly startMerge: (
+    params: MergeJobParams,
+  ) => Effect.Effect<
+    { readonly id: string },
+    TooManyActiveJobs | UpstreamError
+  >;
 }
 
 interface AuthContext {
@@ -159,6 +171,7 @@ interface AuthContext {
   readonly flags: AvailabilitySource;
   readonly now: () => number;
   readonly rateLimit: RateLimiter;
+  readonly startMerge: AuthRoutesOptions["startMerge"];
 }
 
 /**
@@ -687,33 +700,26 @@ const start = (
     return response;
   });
 
-/** The merge page that redeems the offer (T22, T28). */
-const mergeRedirect = (
+/**
+ * Links a Settings connection whose provider identity already belongs to
+ * another account: merge that account into the signed-in one and send the
+ * browser to the job that is doing it.
+ *
+ * The merge confirmation screen is for regular sign-in, not for someone who
+ * explicitly asked Settings to connect a service to this account. The session
+ * proves the survivor and the callback proves the provider identity, so both
+ * sides are already owned by the same person.
+ */
+const autoMergeRedirect = (
   context: AuthContext,
-  survivorAccountId: string,
-  mergedAccountId: string,
-  now: number,
+  params: MergeJobParams,
 ): Effect.Effect<Response, UpstreamError> =>
-  createMergeOffer(
-    context.tokenKey,
-    { survivorAccountId, mergedAccountId },
-    now,
-  ).pipe(
-    Effect.tapError((error) =>
-      Effect.logWarning(`Could not sign the merge offer: ${error.message}`),
-    ),
-    Effect.mapError(
-      () =>
-        new UpstreamError({
-          service: "crypto",
-          message: "Could not prepare the merge link.",
-          status: null,
-        }),
-    ),
-    Effect.map((offer) =>
-      redirect(
-        `/settings/connections/merge?offer=${encodeURIComponent(offer)}`,
-      ),
+  context.startMerge(params).pipe(
+    Effect.map((job) => redirect(`/library/jobs/${job.id}`)),
+    Effect.catchTag("TooManyActiveJobs", () =>
+      // Nothing changed; the person can retry the connection once a running
+      // job finishes and frees a slot.
+      Effect.succeed(redirect(signinErrorLocation("internal"))),
     ),
   );
 
@@ -972,12 +978,18 @@ const callback = (
           );
 
           if (!linked.created && linked.identity.accountId !== outcome.accountId) {
-            return yield* mergeRedirect(
-              context,
-              outcome.accountId,
-              linked.identity.accountId,
+            yield* refreshConnectedIdentity(
+              identities,
+              linked.identity,
+              sealed,
+              identity,
               at,
             );
+
+            return yield* autoMergeRedirect(context, {
+              survivorAccountId: outcome.accountId,
+              mergedAccountId: linked.identity.accountId,
+            });
           }
 
           // A later link can supply the address an earlier provider omitted.
@@ -987,12 +999,18 @@ const callback = (
         }
 
         if (existing.accountId !== outcome.accountId) {
-          return yield* mergeRedirect(
-            context,
-            outcome.accountId,
-            existing.accountId,
+          yield* refreshConnectedIdentity(
+            identities,
+            existing,
+            sealed,
+            identity,
             at,
           );
+
+          return yield* autoMergeRedirect(context, {
+            survivorAccountId: outcome.accountId,
+            mergedAccountId: existing.accountId,
+          });
         }
 
         yield* refreshConnectedIdentity(
@@ -1013,13 +1031,26 @@ const callback = (
         return redirect(state.returnTo);
       }
 
-      case "merge":
-        return yield* mergeRedirect(
-          context,
-          outcome.survivorAccountId,
-          outcome.mergedAccountId,
+      case "merge": {
+        if (existing === null) {
+          return redirect(signinErrorLocation("internal"));
+        }
+
+        // The callback has just shown the person owns this provider account;
+        // refresh the connection before the job moves it to the survivor.
+        yield* refreshConnectedIdentity(
+          identities,
+          existing,
+          sealed,
+          identity,
           at,
         );
+
+        return yield* autoMergeRedirect(context, {
+          survivorAccountId: outcome.survivorAccountId,
+          mergedAccountId: outcome.mergedAccountId,
+        });
+      }
 
       case "scopes": {
         if (existing === null) {
@@ -1148,6 +1179,7 @@ export const createAuthHandler = (options: AuthRoutesOptions) => {
     flags: options.flags,
     now,
     rateLimit: options.rateLimit ?? startLimiter,
+    startMerge: options.startMerge,
   };
 
   const database = DatabaseLive(options.db);

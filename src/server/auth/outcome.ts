@@ -51,9 +51,10 @@ export interface AuthFacts {
 /**
  * What the callback should do, one row of the ARCHITECTURE §5 table.
  *
- * Only `link` can produce a merge offer: a `signin` with an identity always
- * signs into the account that identity belongs to, because otherwise a user
- * who clicked the wrong button could be offered a merge they never asked for.
+ * Only `link` can produce a merge: a `signin` with an identity always signs
+ * into the account that identity belongs to, because otherwise a user who
+ * clicked the wrong button could be merged into an account they did not ask
+ * for.
  */
 export type AuthOutcome =
   | { readonly kind: "signin-existing"; readonly accountId: string }

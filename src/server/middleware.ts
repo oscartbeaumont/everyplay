@@ -1,6 +1,7 @@
 import { Effect, Layer } from "effect";
 
 import { UpstreamError } from "~/api";
+import type { MergeJobParams } from "~/api/account";
 
 import { ServiceAvailability } from "./availability";
 import { createAuthHandler } from "./auth/routes";
@@ -34,6 +35,7 @@ import {
 } from "./profiles";
 import { Session } from "./session";
 import { musicServices } from "./services";
+import { startMergeJob } from "./merge/start";
 import { UserStoresLive } from "./userStore/client";
 import { env } from "./workerEnv";
 
@@ -99,6 +101,26 @@ const historyExports = createHistoryExportRoutes({
     workerEnv.USER_STORE.get(workerEnv.USER_STORE.idFromName(accountId)),
 });
 
+/**
+ * Settings links a service whose provider account already belongs to another
+ * Everyplay account: merge that account into the signed-in one without the
+ * confirmation screen, and let the browser follow the job.
+ */
+const startMerge = (params: MergeJobParams) =>
+  startMergeJob(params).pipe(
+    Effect.provide(ServicesLive),
+    Effect.catchTag("ConfigError", () =>
+      Effect.fail(
+        new UpstreamError({
+          service: "database",
+          message: "Could not start the account merge.",
+          status: null,
+        }),
+      ),
+    ),
+    Effect.map((job) => ({ id: job.id })),
+  );
+
 const authHandler = (request: Request) =>
   createAuthHandler({
     db: env.DB,
@@ -106,6 +128,7 @@ const authHandler = (request: Request) =>
     flags: env,
     tokenKey: env.TOKEN_ENCRYPTION_KEY,
     publicOrigin: env.PUBLIC_ORIGIN,
+    startMerge,
   })(request);
 
 /**

@@ -26,10 +26,10 @@ function offerFrom(value: string | string[] | undefined): string | null {
 /**
  * The merge confirmation (T28, ARCHITECTURE §5).
  *
- * A link callback that found the identity on another account redirected here
- * with a signed, ten-minute offer. The page previews both accounts, explains
- * what the merge does, and starts the job; the live job page takes over from
- * the returned record.
+ * The confirmation screen for a signed, ten-minute merge offer. The page
+ * previews both accounts, explains what the merge does, and starts the job;
+ * the live job page takes over from the returned record. Settings links skip
+ * this screen because they merge automatically into the signed-in account.
  */
 export default function MergeAccountsPage() {
   const [params] = useSearchParams();

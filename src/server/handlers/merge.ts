@@ -1,9 +1,9 @@
-import { Effect, Option, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { HttpApiBuilder, HttpApiError } from "effect/http-api";
 
 import { Api, ServiceId, UpstreamError } from "~/api";
 import {
-  MergeJobParams,
+  type MergeJobParams,
   MergeOfferRejected,
   type MergePreview,
 } from "~/api/account";
@@ -17,6 +17,7 @@ import { Profiles } from "../db/profiles";
 import type { Env } from "../env";
 import { toRecord } from "../jobs/api";
 import { Jobs } from "../jobs/jobs";
+import { sameMerge } from "../merge/start";
 import { UserStores } from "../userStore/client";
 
 /**
@@ -76,29 +77,6 @@ const rejectOffer = (secret: string, token: string) =>
         Effect.fail(new MergeOfferRejected({ reason: "expired" })),
     }),
   );
-
-/**
- * Whether an existing merge job is for the same pair of accounts.
- *
- * The saved `params_json` is decoded through the same schema the job was
- * created with, so a row from an older build reads as "not the same" rather
- * than being matched by string comparison.
- */
-const sameMerge = (paramsJson: string, params: MergeJobParams): boolean => {
-  try {
-    const decoded = Option.getOrNull(
-      Schema.decodeUnknownOption(MergeJobParams)(JSON.parse(paramsJson)),
-    );
-
-    return (
-      decoded !== null &&
-      decoded.survivorAccountId === params.survivorAccountId &&
-      decoded.mergedAccountId === params.mergedAccountId
-    );
-  } catch {
-    return false;
-  }
-};
 
 /**
  * A job id derived from the offer's signature.
