@@ -37,7 +37,7 @@ PNG exports of every frame live in `docs/redesign/design/` and are named in each
 }
 ```
 
-Text on colour tiles: white on cobalt, ink on coral, lilac and butter. These are the only pairings allowed; all pass WCAG AA at the sizes used. Self-host both fonts (fontsource packages or files in `public/fonts`), `font-display: swap`, and preload the 400 and 700 weights of Schibsted Grotesk.
+Text on colour tiles: white on cobalt, ink on coral, lilac and butter. These are the only pairings allowed; all pass WCAG AA at the sizes used. Self-host both fonts (fontsource packages or files in `public/fonts`), `font-display: optional` so a slow load never swaps and reflows the page, and preload the 400, 500, 600 and 700 weights of Schibsted Grotesk plus 400 of JetBrains Mono.
 
 Type scale (desktop / mobile): display 84/44 (landing), headline 58/34 (page sentence), h2 52/32, tile value 36/30, card title 15/15, body 15/15, small 13/13, mono data 12/12. Headlines use 700 with `letter-spacing: -0.035em`.
 

@@ -5,6 +5,12 @@
  * Fonts are self-hosted in `public/fonts` so the preload links in
  * `src/Document.tsx` can name stable URLs; fontsource's hashed asset names
  * would change between builds.
+ *
+ * Every face uses `font-display: optional`: the preload normally delivers it
+ * before the first paint, and if a slow connection misses that window the
+ * fallback stays for the rest of the load instead of swapping later and
+ * reflowing the page. The hero headline wraps onto an extra line in the real
+ * face, so a late swap visibly shifted the whole landing page during load.
  */
 
 @font-face {
@@ -12,7 +18,7 @@
   src: url("/fonts/schibsted-grotesk-latin-400.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 
 @font-face {
@@ -20,7 +26,7 @@
   src: url("/fonts/schibsted-grotesk-latin-500.woff2") format("woff2");
   font-weight: 500;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 
 @font-face {
@@ -28,7 +34,7 @@
   src: url("/fonts/schibsted-grotesk-latin-600.woff2") format("woff2");
   font-weight: 600;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 
 @font-face {
@@ -36,7 +42,7 @@
   src: url("/fonts/schibsted-grotesk-latin-700.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 
 @font-face {
@@ -44,7 +50,7 @@
   src: url("/fonts/jetbrains-mono-latin-400.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 
 @font-face {
@@ -52,7 +58,7 @@
   src: url("/fonts/jetbrains-mono-latin-700.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 
 :root {

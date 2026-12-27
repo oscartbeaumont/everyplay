@@ -72,10 +72,18 @@ export default function Document(props: { children?: JSX.Element }) {
             connection keeps the first cover off the critical path. */}
         <link rel="preconnect" href="https://i.scdn.co" />
         {/* The weights every page renders with, so the first paint is not a
-            swap from the fallback. */}
+            swap from the fallback. The faces use `font-display: optional`, so
+            missing this window keeps the fallback rather than reflowing later. */}
         <link
           rel="preload"
           href="/fonts/schibsted-grotesk-latin-400.woff2"
+          as="font"
+          type="font/woff2"
+          crossorigin=""
+        />
+        <link
+          rel="preload"
+          href="/fonts/schibsted-grotesk-latin-500.woff2"
           as="font"
           type="font/woff2"
           crossorigin=""
@@ -90,6 +98,13 @@ export default function Document(props: { children?: JSX.Element }) {
         <link
           rel="preload"
           href="/fonts/schibsted-grotesk-latin-700.woff2"
+          as="font"
+          type="font/woff2"
+          crossorigin=""
+        />
+        <link
+          rel="preload"
+          href="/fonts/jetbrains-mono-latin-400.woff2"
           as="font"
           type="font/woff2"
           crossorigin=""
