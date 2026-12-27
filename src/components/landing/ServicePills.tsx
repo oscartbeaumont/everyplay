@@ -105,7 +105,11 @@ export function ServicePills(props: { enabled: readonly ServiceId[] }) {
                 <span class="md:hidden">Supported services</span>
                 <span class="hidden md:inline">Supported services</span>
               </h2>
-              <p class="mt-1 hidden text-[0.875rem] text-mute md:block">
+              {/* The summary changes between one and two lines as the live
+                  count moves (and the one-service fallback is longer), so
+                  reserve two lines on desktop: the strip must not push the
+                  page down after first paint or a late snapshot. */}
+              <p class="mt-1 hidden text-[0.875rem] text-mute md:block md:min-h-[2lh]">
                 {servicesSummary(props.enabled)}
               </p>
             </div>
