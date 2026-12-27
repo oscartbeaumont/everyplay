@@ -106,7 +106,7 @@ const tokens: IdentityTokensService = {
 // irrelevant here, so a partial Worker env is enough.
 const makeEnv = (): Env =>
   // oxlint-disable-next-line quality/no-chained-type-assertions -- a partial binding set is enough for this route
-  ({ DB: new SqliteD1(test.database), FLAGS_OVERRIDE: "{}" }) as unknown as Env;
+  ({ DB: new SqliteD1(test.database), SERVICE_OVERRIDE: "{}" }) as unknown as Env;
 
 const addIdentity = (
   id: string,

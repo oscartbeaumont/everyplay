@@ -17,7 +17,7 @@ import { Profiles as ProfilesRepo } from "./db/profiles";
 import { Sessions } from "./db/sessions";
 import { Usernames } from "./db/usernames";
 import { CloudflareEnvLive, type Env } from "./env";
-import { Flags } from "./flags";
+import { ServiceAvailability } from "./availability";
 import { BackupGroupLive } from "./handlers/backups";
 import { ConfigGroupLive } from "./handlers/config";
 import { ConnectionsGroupLive } from "./handlers/connections";
@@ -131,15 +131,12 @@ const EnvLive = CloudflareEnvLive(env as unknown as Env);
 /**
  * The sync engine's layers (T13).
  *
- * The scheduler and the consumer are given the `sync` flags targeting key: a
- * trigger has no request account, and a service flag is rolled out to everyone
- * at launch. Each layer is built per Worker run, so a flag change is picked up
- * by the next trigger rather than at deploy time.
+ * The scheduler and the consumer share the Worker's service availability.
  */
 const syncMusicServices = musicServices(workerEnv);
 
 const SyncMusicLive = MusicServices.layer(syncMusicServices).pipe(
-  Layer.provide(Flags.layer(workerEnv, "sync")),
+  Layer.provide(ServiceAvailability.layer(workerEnv)),
 );
 
 /** The token store, unsealing a credential before each service call. */
@@ -149,13 +146,12 @@ const SyncTokensLive = IdentityTokens.layer().pipe(
 );
 
 /**
- * The per-account upstream stack: the service registry under that account's
- * flags, the token store that unseals a credential, and the identities both
- * read. Built once per call because the flag key belongs to the request.
+ * The upstream stack: the service registry, the token store that unseals a
+ * credential, and the identities both read.
  */
-const accountMusicLayer = (accountId: string) => {
+const accountMusicLayer = () => {
   const music = MusicServices.layer(syncMusicServices).pipe(
-    Layer.provide(Flags.layer(workerEnv, accountId)),
+    Layer.provide(ServiceAvailability.layer(workerEnv)),
   );
 
   return IdentityTokens.layer().pipe(
@@ -169,14 +165,10 @@ const accountMusicLayer = (accountId: string) => {
  * Native rankings for Top music (T30). The stats group takes a plain resolver
  * so it does not grow the whole upstream stack as a requirement; this layer
  * carries the service registry, the token store and the identities it needs.
- *
- * The registry is built with that account's Flags targeting key, so a service
- * enabled for one person is readable by that person's ranking (ARCHITECTURE
- * §9). Built per call because the key belongs to the request, and only a
- * ranking request pays for it.
+ * Only a ranking request pays for it.
  */
-const rankingsLayer = (accountId: string) =>
-  Rankings.layer.pipe(Layer.provide(accountMusicLayer(accountId)));
+const rankingsLayer = () =>
+  Rankings.layer.pipe(Layer.provide(accountMusicLayer()));
 
 const rankingsResolver: RankingsResolver = (request) =>
   Effect.flatMap(Rankings, (rankings) =>
@@ -188,7 +180,7 @@ const rankingsResolver: RankingsResolver = (request) =>
       offset: request.offset,
     }),
   ).pipe(
-    Effect.provide(rankingsLayer(request.accountId)),
+    Effect.provide(rankingsLayer()),
     // Building the D1 client is the only ConfigError in this layer, and it
     // cannot happen with an explicit binding; report it as an outage, not a
     // crash if it ever does.
@@ -400,7 +392,7 @@ const artistImageResolver: ArtistImageResolver = (request) =>
         : [{ name, imageUrl: entry.imageUrl }];
     });
   }).pipe(
-    Effect.provide(accountMusicLayer(request.accountId)),
+    Effect.provide(accountMusicLayer()),
     Effect.catchCause((cause) =>
       Effect.logWarning(`Artist image resolver failed: ${String(cause)}`).pipe(
         Effect.as(

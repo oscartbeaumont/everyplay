@@ -17,7 +17,7 @@ import { DatabaseLive } from "../db";
 import { Identities } from "../db/identities";
 import { Jobs as JobsStore } from "../db/jobs";
 import { CloudflareEnvLive, type Env } from "../env";
-import { Flags } from "../flags";
+import { ServiceAvailability } from "../availability";
 import { musicServices } from "../services";
 import { MusicServices } from "../services/registry";
 import { IdentityTokens } from "../services/tokens";
@@ -159,7 +159,7 @@ export class BackupWorkflow extends WorkflowEntrypoint<Env> {
     }
 
     const accountId = job.accountId;
-    const flags = Flags.layer(env, accountId);
+    const flags = ServiceAvailability.layer(env);
     const music = MusicServices.layer(musicServices(env)).pipe(
       Layer.provide(flags),
     );

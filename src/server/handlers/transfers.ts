@@ -20,7 +20,7 @@ import { isServiceId } from "~/server/services/model";
 import { withAccount } from "../api";
 import { Identities } from "../db/identities";
 import { CloudflareEnvLive, type Env } from "../env";
-import { Flags } from "../flags";
+import { ServiceAvailability } from "../availability";
 import { toRecord } from "../jobs/api";
 import { JobHubs, type JobHubStub } from "../jobs/hub";
 import { Jobs } from "../jobs/jobs";
@@ -39,7 +39,7 @@ import { IdentityTokens } from "../services/tokens";
 /**
  * The transfer API (T20, ARCHITECTURE §7.2, §12).
  *
- * Creation validates the flags, both connections' capabilities and the write
+ * Creation validates service availability, both connections' capabilities and the write
  * scopes before a job exists, so the wizard gets one typed reason (a missing
  * scope, an unsupported category) rather than a job that fails halfway
  * through a write. Review validates that every uncertain row has a decision,
@@ -219,15 +219,9 @@ const missingScopes = (
   return required.filter((scope) => !have.has(scope));
 };
 
-/**
- * The request-scoped layers a transfer route needs.
- *
- * Flagship is evaluated for the signed-in account, so a service rolled out to
- * one person works for them and not for everybody. The registry is rebuilt
- * per request for the same reason.
- */
-const requestLive = (env: Env, targetingKey: string) => {
-  const flags = Flags.layer(env, targetingKey);
+/** The request-scoped layers a transfer route needs. */
+const requestLive = (env: Env) => {
+  const flags = ServiceAvailability.layer(env);
   const music = MusicServices.layer(musicServices(env)).pipe(
     Layer.provide(flags),
   );
@@ -430,7 +424,7 @@ const asRow = (value: unknown): RowLike | null => {
 };
 
 export const TransferGroupLive = (env: Env) => {
-  const isDevelopment = env.FLAGS_OVERRIDE !== undefined;
+  const isDevelopment = env.SERVICE_OVERRIDE !== undefined;
 
   return HttpApiBuilder.group(Api, "transfers", (handlers) =>
     handlers
@@ -448,7 +442,7 @@ export const TransferGroupLive = (env: Env) => {
 
           return yield* withAccount(request, ({ account }) =>
             Effect.gen(function* () {
-              const flags = yield* Flags;
+              const flags = yield* ServiceAvailability;
 
               if (
                 payload.source.type === "service" &&
@@ -715,14 +709,14 @@ export const TransferGroupLive = (env: Env) => {
                   params: nextParams,
                 }),
               );
-            }).pipe(Effect.provide(requestLive(env, account.id))),
+            }).pipe(Effect.provide(requestLive(env))),
           );
         }),
       )
       .handle("sources", ({ request, query }) =>
         withAccount(request, ({ account }) =>
           Effect.gen(function* () {
-              const flags = yield* Flags;
+              const flags = yield* ServiceAvailability;
 
               if (!(yield* flags.isServiceEnabled(query.service))) {
                 return yield* notFound();
@@ -809,13 +803,13 @@ export const TransferGroupLive = (env: Env) => {
                 playlists: [...playlists],
                 counts: { likedTracks, savedAlbums, followedArtists },
               };
-            }).pipe(Effect.provide(requestLive(env, account.id))),
+            }).pipe(Effect.provide(requestLive(env))),
         ),
       )
       .handle("catalogSearch", ({ request, query }) =>
         withAccount(request, ({ account }) =>
           Effect.gen(function* () {
-              const flags = yield* Flags;
+              const flags = yield* ServiceAvailability;
 
               if (!(yield* flags.isServiceEnabled(query.service))) {
                 return yield* notFound();
@@ -871,7 +865,7 @@ export const TransferGroupLive = (env: Env) => {
               const result: CatalogSearch = { tracks };
 
               return result;
-            }).pipe(Effect.provide(requestLive(env, account.id))),
+            }).pipe(Effect.provide(requestLive(env))),
         ),
       )
       .handle("review", ({ request, params, payload }) =>

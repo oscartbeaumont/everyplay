@@ -107,7 +107,7 @@ const userStores = Layer.succeed(UserStores, {
 });
 
 const handlerFor = (
-  source: { readonly FLAGS_OVERRIDE?: string },
+  source: { readonly SERVICE_OVERRIDE?: string },
   resolveAccount: ProfileAccountResolver = () => Effect.succeed("account-1"),
   limiter: RateLimiter = createRateLimiter({ limit: 20, windowMs: 60_000 }),
 ) => {
@@ -163,7 +163,7 @@ let request: (path: string, init?: RequestInit) => Promise<Response> = async () 
   new Response();
 
 const use = (
-  source: { readonly FLAGS_OVERRIDE?: string } = {},
+  source: { readonly SERVICE_OVERRIDE?: string } = {},
   resolveAccount?: ProfileAccountResolver,
   limiter?: RateLimiter,
 ) => {

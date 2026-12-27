@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Accounts } from "../db/accounts";
 import { Identities, type HistorySync, type IdentityStatus } from "../db/identities";
 import { createTestDatabase, type TestDatabase } from "../db/testDatabase";
-import type { FlagsSource } from "../flags";
+import type { AvailabilitySource } from "../availability";
 import type { MusicService } from "../services/MusicService";
 import { fakeService } from "../services/testDoubles";
 import {
@@ -36,7 +36,7 @@ const historyService = (id: "spotify" | "lastfm" | "apple-music"): MusicService 
   });
 
 const harness = (options: {
-  readonly flags?: FlagsSource;
+  readonly flags?: AvailabilitySource;
   readonly services?: readonly MusicService[];
 } = {}) => {
   const sendBatch = vi.fn(
@@ -213,7 +213,7 @@ describe("sync scheduler", () => {
 
   it("skips a disabled service's identities without touching them", async () => {
     const { run, sendBatch } = start({
-      flags: { FLAGS_OVERRIDE: '{"service-lastfm":false}' },
+      flags: { SERVICE_OVERRIDE: '{"service-lastfm":false}' },
       services: [historyService("lastfm")],
     });
 
@@ -241,7 +241,7 @@ describe("sync scheduler", () => {
 
   it("does not resume a paused connection whose service is off", async () => {
     const { run, sendBatch } = start({
-      flags: { FLAGS_OVERRIDE: '{"service-lastfm":false}' },
+      flags: { SERVICE_OVERRIDE: '{"service-lastfm":false}' },
       services: [historyService("lastfm")],
     });
 
@@ -264,7 +264,7 @@ describe("sync scheduler", () => {
   it("skips a service that has no history source", async () => {
     const { run, sendBatch } = start({
       flags: {
-        FLAGS_OVERRIDE: '{"service-youtube-music":true}',
+        SERVICE_OVERRIDE: '{"service-youtube-music":true}',
       },
       services: [historyService("spotify")],
     });
@@ -347,7 +347,7 @@ describe("sync scheduler", () => {
 
   it("does nothing when the only connection's service is off", async () => {
     const { run, sendBatch } = start({
-      flags: { FLAGS_OVERRIDE: '{"service-lastfm":false}' },
+      flags: { SERVICE_OVERRIDE: '{"service-lastfm":false}' },
       services: [historyService("lastfm")],
     });
 

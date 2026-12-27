@@ -6,14 +6,14 @@ import { Identities, type Identity } from "../db/identities";
 import { Jobs } from "../db/jobs";
 import { OAuthStates } from "../db/oauthStates";
 import { Sessions } from "../db/sessions";
-import { Flags, type FlagsSource } from "../flags";
+import { ServiceAvailability, type AvailabilitySource } from "../availability";
 import { JobHubs } from "../jobs/hub";
 import type { MusicService } from "../services/MusicService";
 import { MusicServices } from "../services/registry";
 import { ProfileService } from "../profiles";
 import {
   autoPauseAfterMs,
-  finishedJobRetentionMs,
+  jobRetentionMs,
   reauthWarningLeadMs,
   refreshlessServices,
 } from "./policy";
@@ -23,8 +23,7 @@ import {
  *
  * Six jobs the quarter-hourly cron has no business doing: pause dormant
  * connections, warn about a credential that is about to lapse, free expired
- * usernames, delete finished jobs, and sweep expired sessions and OAuth
- * states. The parts run in sequence, and a failure fails the whole sweep so
+ * usernames, delete expired jobs, and sweep expired sessions and OAuth states. The parts run in sequence, and a failure fails the whole sweep so
  * the next night retries it as a unit; the one exception is clearing a job's
  * hub, which is a cache and only logged.
  *
@@ -49,11 +48,11 @@ export interface DailyMaintenanceShape {
 }
 
 export interface DailyMaintenanceOptions {
-  /** The Worker's flags source; the sweep asks which services are on. */
-  readonly source: FlagsSource;
-  /** The implementations this build ships; flags decide which are on. */
+  /** The Worker's service availability; the sweep asks which services are on. */
+  readonly source: AvailabilitySource;
+  /** The implementations this build ships; availability decides which are on. */
   readonly services: readonly MusicService[];
-  /** Injected in tests so the 183-day and 90-day cutoffs are deterministic. */
+  /** Injected in tests so the 183-day and retention cutoffs are deterministic. */
   readonly now?: () => number;
 }
 
@@ -92,7 +91,7 @@ const make = (
     const now = options.now ?? Date.now;
 
     /**
-     * Flags a credential the server cannot refresh. Sync stops now rather than
+     * ServiceAvailability a credential the server cannot refresh. Sync stops now rather than
      * silently at expiry, which is the point of the warning: a week is enough
      * notice for Settings to ask, and a late reconnect costs no history
      * because the cursor is retained.
@@ -182,17 +181,17 @@ const make = (
       const sessionsRemoved = yield* sessions.removeExpired(at);
       const oauthStatesRemoved = yield* oauthStates.removeExpired(at);
 
-      const cutoff = at - finishedJobRetentionMs;
+      const cutoff = at - jobRetentionMs;
       // The DELETE returns exactly the ids it removed, so the sweep clears the
       // hubs of those jobs and not a hub whose row was inserted since.
-      const finished = yield* jobs.removeFinishedBefore(cutoff);
-      const hubsRemoved = yield* removeHubs(finished);
+      const removed = yield* jobs.removeExpiredBefore(cutoff);
+      const hubsRemoved = yield* removeHubs(removed);
 
       return {
         paused,
         flagged,
         usernamesReleased,
-        jobsRemoved: finished.length,
+        jobsRemoved: removed.length,
         hubsRemoved,
         sessionsRemoved,
         oauthStatesRemoved,
@@ -223,7 +222,7 @@ export class DailyMaintenance extends Context.Service<
     Layer.effect(this, this.make(options)).pipe(
       Layer.provide(
         MusicServices.layer(options.services).pipe(
-          Layer.provide(Flags.layer(options.source, "sync")),
+          Layer.provide(ServiceAvailability.layer(options.source)),
         ),
       ),
     );

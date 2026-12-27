@@ -106,7 +106,7 @@ const makeEnv = (overrides: string): Env =>
   // oxlint-disable-next-line quality/no-chained-type-assertions -- a partial Worker binding set is enough for the route
   ({
     PUBLIC_ORIGIN: origin,
-    FLAGS_OVERRIDE: overrides,
+    SERVICE_OVERRIDE: overrides,
     SPOTIFY_CLIENT_ID: "client-id",
     SPOTIFY_CLIENT_SECRET: "client-secret",
     LASTFM_API_KEY: "lastfm-key",
@@ -308,7 +308,7 @@ beforeEach(async () => {
     Layer.provide(
       MergeGroupLive({ TOKEN_ENCRYPTION_KEY: "test-token-encryption-key" }),
     ),
-    Layer.provide(ImportGroupLive({ FLAGS_OVERRIDE: flags() })),
+    Layer.provide(ImportGroupLive({ SERVICE_OVERRIDE: flags() })),
     Layer.provide(TransferGroupLive(env)),
     Layer.provide(BackupGroupTestLive),
     Layer.provide(
@@ -382,7 +382,7 @@ describe("the transfers API", () => {
 
   it("rejects saved albums for a target that cannot hold them", async () => {
     Object.assign(env, {
-      FLAGS_OVERRIDE: flags({ "service-youtube-music": true }),
+      SERVICE_OVERRIDE: flags({ "service-youtube-music": true }),
     });
     identity(
       "identity-youtube",
@@ -417,7 +417,7 @@ describe("the transfers API", () => {
 
   it("accepts Last.fm as a liked-songs target without a catalog", async () => {
     Object.assign(env, {
-      FLAGS_OVERRIDE: flags({ "service-lastfm": true }),
+      SERVICE_OVERRIDE: flags({ "service-lastfm": true }),
     });
     identity("identity-lastfm", "lastfm", "");
 
@@ -597,7 +597,7 @@ describe("the transfers API", () => {
 
   it("rejects a retry aimed at a different target", async () => {
     Object.assign(env, {
-      FLAGS_OVERRIDE: flags({ "service-youtube-music": true }),
+      SERVICE_OVERRIDE: flags({ "service-youtube-music": true }),
     });
     identity(
       "identity-youtube",

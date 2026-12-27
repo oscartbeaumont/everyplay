@@ -13,7 +13,7 @@
 
 ## Features
 
-- **Connect your services.** Spotify works today. Apple Music, YouTube Music, Last.fm and SoundCloud are coming soon. Sign in with any connected service and add more from Settings. If two services report the same play, it only counts once.
+- **Connect your services.** Spotify and YouTube Music work today. Apple Music, Last.fm and SoundCloud are coming soon. Sign in with any connected service and add more from Settings. If two services report the same play, it only counts once.
 - **See your stats.** Top artists, tracks and albums over any time range, plus a weekly summary.
 - **Get a monthly story.** A short, shareable recap of each month's listening.
 - **Keep your full history.** Everyplay saves every play as it happens. You can also import your Spotify, Apple Music or YouTube data export to go further back.

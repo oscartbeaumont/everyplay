@@ -5,7 +5,7 @@ import { Accounts } from "./db/accounts";
 import { Identities, type Identity } from "./db/identities";
 import { Sessions } from "./db/sessions";
 import { CloudflareEnvLive, type Env } from "./env";
-import { Flags } from "./flags";
+import { ServiceAvailability } from "./availability";
 import { musicServices } from "./services";
 import { isServiceId, type NowPlaying } from "./services/model";
 import { MusicServices, type MusicServicesService } from "./services/registry";
@@ -18,8 +18,7 @@ import { Session } from "./session";
  * This is a raw route rather than part of the `HttpApi` because the overview
  * polls it every 15 seconds and the answer is usually "nothing is playing": a
  * 200 with a JSON `null`. The service registry and the token store are built
- * per request with the account as the Flagship targeting key (T02, T10), so a
- * service flag can be rolled out to one account.
+ * per request with the Worker's service availability.
  *
  * A provider failure for one connection falls through to the next, so an
  * expired token on one service never hides a track another service reports.
@@ -92,13 +91,13 @@ export const createNowPlayingHandler =
 
       if (resolved === null) return json({ error: "Unauthorized" }, 401);
 
-      // Built for this account, so its service flags and its connections are
-      // the only ones this request can see.
+      // Built for this request, so the enabled services and its connections are
+      // the only ones it can see.
       const musicLayer =
         options.music !== undefined
           ? Layer.succeed(MusicServices, options.music)
           : MusicServices.layer(musicServices(env)).pipe(
-              Layer.provide(Flags.layer(env, resolved.account.id)),
+              Layer.provide(ServiceAvailability.layer(env)),
             );
       const dataLayer = Identities.layer.pipe(Layer.provide(database));
       const dependencies = Layer.merge(musicLayer, dataLayer);

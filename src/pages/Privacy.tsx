@@ -299,8 +299,17 @@ export default function PrivacyPage() {
           </p>
           <p>
             We use YouTube data only to show your own statistics and to create
-            the playlists and likes you ask for. We do not share it with anyone
-            else.
+            the playlists and likes you ask for. We do not sell it, use it for
+            advertising, or share it with anyone else.
+          </p>
+          <p>
+            Everyplay's use and transfer to any other app of information
+            received from Google APIs will adhere to the{" "}
+            <External href="https://developers.google.com/terms/api-services-user-data-policy">
+              Google API Services User Data Policy
+            </External>
+            , including the Limited Use requirements. YouTube library details
+            held for a transfer or backup are deleted within 30 days.
           </p>
           <p>
             You can revoke our access to your Google account at any time at{" "}
@@ -405,7 +414,7 @@ export default function PrivacyPage() {
   return (
     <LegalLayout
       title="Privacy policy"
-      updated="9 December 2026"
+      updated="27 December 2026"
       intro={
         <p>
           Everyplay keeps a copy of your listening history so you can view it,

@@ -1,7 +1,7 @@
 import { Effect, Layer, Option } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { Flags, type FlagsSource } from "../flags";
+import { ServiceAvailability, type AvailabilitySource } from "../availability";
 import { CAPABILITIES } from "./capabilities";
 import { ServiceDisabled, ServiceNotSupported } from "./errors";
 import type { MusicService } from "./MusicService";
@@ -11,7 +11,7 @@ import { emptyReader, fakeService } from "./testDoubles";
 /** Runs a program against a registry built from `services`, with `source` flags. */
 const withRegistry = <A, E>(
   services: readonly MusicService[],
-  source: FlagsSource,
+  source: AvailabilitySource,
   program: (registry: MusicServicesService) => Effect.Effect<A, E>,
 ): Promise<A> =>
   Effect.runPromise(
@@ -21,7 +21,7 @@ const withRegistry = <A, E>(
       return yield* program(registry);
     }).pipe(
       Effect.provide(
-        MusicServices.layer(services).pipe(Layer.provide(Flags.layer(source))),
+        MusicServices.layer(services).pipe(Layer.provide(ServiceAvailability.layer(source))),
       ),
     ),
   );
@@ -53,7 +53,7 @@ describe("get", () => {
 
     const found = await withRegistry(
       [service],
-      { FLAGS_OVERRIDE: JSON.stringify({ "service-lastfm": true }) },
+      { SERVICE_OVERRIDE: JSON.stringify({ "service-lastfm": true }) },
       (registry) => registry.get("lastfm"),
     );
 
@@ -77,7 +77,7 @@ describe("enabled", () => {
   it("lists only registered services whose flag is on", async () => {
     const enabled = await withRegistry(
       [fakeService("spotify"), fakeService("lastfm"), fakeService("soundcloud")],
-      { FLAGS_OVERRIDE: JSON.stringify({ "service-soundcloud": true }) },
+      { SERVICE_OVERRIDE: JSON.stringify({ "service-soundcloud": true }) },
       (registry) => registry.enabled(),
     );
 
@@ -120,8 +120,8 @@ describe("capabilities", () => {
   });
 });
 
-const lastfmFlag = (on: boolean): FlagsSource => ({
-  FLAGS_OVERRIDE: JSON.stringify({ "service-lastfm": on }),
+const lastfmFlag = (on: boolean): AvailabilitySource => ({
+  SERVICE_OVERRIDE: JSON.stringify({ "service-lastfm": on }),
 });
 
 describe("flags", () => {

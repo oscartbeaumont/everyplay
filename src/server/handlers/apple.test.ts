@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { FlagsSource } from "../flags";
+import type { AvailabilitySource } from "../availability";
 import { createTestDatabase, type TestDatabase } from "../db/testDatabase";
 import type { AppleBindings } from "../services/apple";
 import {
@@ -38,8 +38,8 @@ const sessionToken = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFG";
 
 const sessionId = createHash("sha256").update(sessionToken).digest("hex");
 
-const flags = (enabled: boolean): FlagsSource => ({
-  FLAGS_OVERRIDE: JSON.stringify({ "service-apple-music": enabled }),
+const flags = (enabled: boolean): AvailabilitySource => ({
+  SERVICE_OVERRIDE: JSON.stringify({ "service-apple-music": enabled }),
 });
 
 let test: TestDatabase;

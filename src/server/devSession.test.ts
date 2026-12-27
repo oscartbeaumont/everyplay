@@ -167,7 +167,7 @@ describe("development sign-in", () => {
   });
 
   it("does not exist without the explicit opt-in", async () => {
-    // FLAGS_OVERRIDE alone must not grow an account-creating endpoint.
+    // SERVICE_OVERRIDE alone must not grow an account-creating endpoint.
     for (const source of [
       { DB: new SqliteD1(test.database) },
       { DB: new SqliteD1(test.database), DEV_SESSION: "off" },

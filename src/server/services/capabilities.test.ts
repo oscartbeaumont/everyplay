@@ -1,7 +1,7 @@
 import { Effect, Option, Stream } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { SERVICE_IDS } from "../flags";
+import { SERVICE_IDS } from "../availability";
 import {
   CAPABILITIES,
   capabilitiesOf,

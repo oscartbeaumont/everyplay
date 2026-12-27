@@ -61,11 +61,11 @@ const hubFailure = (message: string, cause: unknown) => {
 };
 
 export const JobGroupLive = (
-  env: Pick<Env, "PUBLIC_ORIGIN" | "FLAGS_OVERRIDE">,
+  env: Pick<Env, "PUBLIC_ORIGIN" | "SERVICE_OVERRIDE">,
 ) => {
-  // `FLAGS_OVERRIDE` exists only in development (T01), the same signal the
+  // `SERVICE_OVERRIDE` exists only in development (T01), the same signal the
   // middleware uses to accept any localhost port.
-  const isDevelopment = env.FLAGS_OVERRIDE !== undefined;
+  const isDevelopment = env.SERVICE_OVERRIDE !== undefined;
 
   return HttpApiBuilder.group(Api, "jobs", (handlers) =>
     handlers

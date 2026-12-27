@@ -12,7 +12,7 @@ import type {
 import { ServiceUnauthorized } from "../services/errors";
 import { fakeService } from "../services/testDoubles";
 import { SqliteD1 } from "../sqliteD1";
-import type { FlagsSource } from "../flags";
+import type { AvailabilitySource } from "../availability";
 import { createRateLimiter } from "../rateLimit";
 import { verifyMergeOffer } from "./mergeOffer";
 import {
@@ -31,12 +31,12 @@ const tokenKey = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
 const origin = "https://everyplay.test";
 const providerOrigin = "https://provider.test";
 
-const enabled = (service = "spotify"): FlagsSource => ({
-  FLAGS_OVERRIDE: JSON.stringify({ [`service-${service}`]: true }),
+const enabled = (service = "spotify"): AvailabilitySource => ({
+  SERVICE_OVERRIDE: JSON.stringify({ [`service-${service}`]: true }),
 });
 
-const disabled = (service = "spotify"): FlagsSource => ({
-  FLAGS_OVERRIDE: JSON.stringify({ [`service-${service}`]: false }),
+const disabled = (service = "spotify"): AvailabilitySource => ({
+  SERVICE_OVERRIDE: JSON.stringify({ [`service-${service}`]: false }),
 });
 
 interface Recorded {
@@ -104,7 +104,7 @@ let clock: Clock;
 const makeHandler = (
   options: {
     services?: readonly MusicService[];
-    flags?: FlagsSource;
+    flags?: AvailabilitySource;
     now?: () => number;
   } = {},
 ) =>

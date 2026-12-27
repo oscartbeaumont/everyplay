@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Accounts } from "../db/accounts";
 import { Identities, type HistorySync, type IdentityStatus } from "../db/identities";
 import { createTestDatabase, type TestDatabase } from "../db/testDatabase";
-import { Flags, type FlagsSource } from "../flags";
+import { ServiceAvailability, type AvailabilitySource } from "../availability";
 import {
   ServiceRateLimited,
   ServiceUnauthorized,
@@ -64,7 +64,7 @@ interface Harness {
 
 const harness = (options: {
   readonly service?: MusicService;
-  readonly flags?: FlagsSource;
+  readonly flags?: AvailabilitySource;
   readonly tokens?: IdentityTokensService;
   /** Makes the UserStore RPC refuse, as an unavailable store would. */
   readonly storeFails?: boolean;
@@ -105,7 +105,7 @@ const harness = (options: {
         userStores,
         tokens,
         MusicServices.layer([services]).pipe(
-          Layer.provide(Flags.layer(options.flags ?? {})),
+          Layer.provide(ServiceAvailability.layer(options.flags ?? {})),
         ),
       ),
     ),
@@ -467,7 +467,7 @@ describe("sync consumer", () => {
           fetchSince: () => Stream.empty,
         }),
       }),
-      flags: { FLAGS_OVERRIDE: '{"service-lastfm":false}' },
+      flags: { SERVICE_OVERRIDE: '{"service-lastfm":false}' },
     });
 
     const result = await run(

@@ -13,7 +13,7 @@ import {
 import { withAccount } from "../api";
 import { Identities } from "../db/identities";
 import { CloudflareEnvLive, type Env } from "../env";
-import { Flags } from "../flags";
+import { ServiceAvailability } from "../availability";
 import { toRecord } from "../jobs/api";
 import { Jobs } from "../jobs/jobs";
 import { originAllowed } from "../middleware-core";
@@ -42,13 +42,9 @@ const missingScopes = (
   return required.filter((scope) => !have.has(scope));
 };
 
-/**
- * The request-scoped layers a backup route needs. Flagship is evaluated for
- * the signed-in account, so a service rolled out to one person works for them
- * and not for everybody.
- */
-const requestLive = (env: Env, targetingKey: string) => {
-  const flags = Flags.layer(env, targetingKey);
+/** The request-scoped layers a backup route needs. */
+const requestLive = (env: Env) => {
+  const flags = ServiceAvailability.layer(env);
   const music = MusicServices.layer(musicServices(env)).pipe(
     Layer.provide(flags),
   );
@@ -188,7 +184,7 @@ const toApiError =
   };
 
 export const BackupGroupLive = (env: Env) => {
-  const isDevelopment = env.FLAGS_OVERRIDE !== undefined;
+  const isDevelopment = env.SERVICE_OVERRIDE !== undefined;
 
   return HttpApiBuilder.group(Api, "backups", (handlers) =>
     handlers.handle("create", ({ request, payload }) =>
@@ -207,10 +203,10 @@ export const BackupGroupLive = (env: Env) => {
           Effect.gen(function* () {
             const service = payload.service;
             const include = payload.include;
-            const flags = yield* Flags;
+            const flags = yield* ServiceAvailability;
 
-            // A service whose flag is off is indistinguishable from one this
-            // build does not ship (ARCHITECTURE §9).
+            // A disabled service is indistinguishable from one this build does
+            // not ship (ARCHITECTURE §9).
             if (!(yield* flags.isServiceEnabled(service))) {
               return yield* notFound();
             }
@@ -289,7 +285,7 @@ export const BackupGroupLive = (env: Env) => {
                 params,
               }),
             );
-          }).pipe(Effect.provide(requestLive(env, account.id))),
+          }).pipe(Effect.provide(requestLive(env))),
         );
       }),
     ),

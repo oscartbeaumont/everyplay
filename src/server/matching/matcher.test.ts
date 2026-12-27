@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { createTestDatabase, type TestDatabase } from "../db/testDatabase";
 import { MatchCache } from "../db/matchCache";
-import { Flags, type FlagsSource } from "../flags";
+import { ServiceAvailability, type AvailabilitySource } from "../availability";
 import { ServiceDisabled, ServiceNotSupported, ServiceUpstreamError } from "../services/errors";
 import type { Catalog, CatalogQuery, ServiceConnection,MusicService } from "../services/MusicService";
 import type { ServiceId, TrackRef } from "../services/model";
@@ -102,8 +102,8 @@ const fakeCatalog = (options: {
   };
 };
 
-const enabled: FlagsSource = {
-  FLAGS_OVERRIDE: JSON.stringify({
+const enabled: AvailabilitySource = {
+  SERVICE_OVERRIDE: JSON.stringify({
     "service-apple-music": true,
     "service-youtube-music": true,
   }),
@@ -115,11 +115,11 @@ const enabled: FlagsSource = {
  */
 const matcherLayer = (
   services: readonly MusicService[],
-  source: FlagsSource = enabled,
+  source: AvailabilitySource = enabled,
 ) =>
   Matcher.layer({ now: () => 1_000 }).pipe(
     Layer.provide(
-      MusicServices.layer(services).pipe(Layer.provide(Flags.layer(source))),
+      MusicServices.layer(services).pipe(Layer.provide(ServiceAvailability.layer(source))),
     ),
     Layer.provide(MatchCache.layer),
   );

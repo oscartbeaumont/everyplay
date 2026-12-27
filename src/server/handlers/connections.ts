@@ -14,7 +14,7 @@ import {
 
 import { identityView } from "../api";
 import { Identities, type Identity } from "../db/identities";
-import { Flags, type FlagsSource } from "../flags";
+import { ServiceAvailability, type AvailabilitySource } from "../availability";
 import {
   createRateLimiter,
   type RateLimiter,
@@ -48,19 +48,18 @@ export const manualRefreshLimiter = createRateLimiter({
   windowMs: manualRefreshIntervalMs,
 });
 
-/** The flag check, scoped to this handler call's account. */
+/** Whether a service is enabled on this build. */
 const serviceEnabled = (
-  source: FlagsSource,
-  accountId: string,
+  source: AvailabilitySource,
   service: string,
 ): Effect.Effect<boolean> =>
   Effect.gen(function* () {
     if (!isServiceId(service)) return false;
 
-    const flags = yield* Flags;
+    const flags = yield* ServiceAvailability;
 
     return yield* flags.isServiceEnabled(service);
-  }).pipe(Effect.provide(Flags.layer(source, accountId)));
+  }).pipe(Effect.provide(ServiceAvailability.layer(source)));
 
 /** An internal wrapper so the store's cause stays typed until it is logged. */
 class ConnectionStoreFailed extends Schema.TaggedError<
@@ -145,7 +144,7 @@ const owned = (accountId: string, id: string) =>
   });
 
 export const ConnectionsGroupLive = <R = never>(
-  source: FlagsSource,
+  source: AvailabilitySource,
   resolveAccount: ConnectionsAccountResolver<R>,
   limiter: RateLimiter = manualRefreshLimiter,
 ) =>
@@ -273,7 +272,7 @@ export const ConnectionsGroupLive = <R = never>(
           // source has nothing a refresh could fetch.
           if (
             !isSyncableService(identity.service) ||
-            !(yield* serviceEnabled(source, accountId, identity.service))
+            !(yield* serviceEnabled(source, identity.service))
           ) {
             return yield* new HttpApiError.NotFound({});
           }

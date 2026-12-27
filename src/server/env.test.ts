@@ -41,7 +41,6 @@ describe("worker bindings", () => {
         "BACKUP",
         "MERGE",
         "FILES",
-        "FLAGS",
         "EVERYPLAY_QUEUE",
         "SPOTIFY_CLIENT_ID",
         "PUBLIC_ORIGIN",
@@ -76,10 +75,10 @@ describe("worker bindings", () => {
   });
 });
 
-describe("flags override", () => {
+describe("service override", () => {
   it("is only declared in development", () => {
-    expect(bindingNames(development)).toContain("FLAGS_OVERRIDE");
-    expect(bindingNames(production)).not.toContain("FLAGS_OVERRIDE");
+    expect(bindingNames(development)).toContain("SERVICE_OVERRIDE");
+    expect(bindingNames(production)).not.toContain("SERVICE_OVERRIDE");
   });
 
   it("stays out of a preview built in development mode", () => {
@@ -88,7 +87,7 @@ describe("flags override", () => {
     // local override and the dev sign-in secret must not be bound there.
     const names = bindingNames({ isPreview: true, mode: "development" });
 
-    expect(names).not.toContain("FLAGS_OVERRIDE");
+    expect(names).not.toContain("SERVICE_OVERRIDE");
     expect(names).not.toContain("DEV_SESSION");
   });
 });

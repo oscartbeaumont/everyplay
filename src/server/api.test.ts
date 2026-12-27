@@ -96,7 +96,7 @@ const identities = {
   ),
 };
 
-/** What `GET /api/config` and `GET /api/session` report with no Flagship. */
+/** What `GET /api/config` and `GET /api/session` report with default availability. */
 const flagDefaults = {
   services: {
     spotify: { enabled: true, capabilities: CAPABILITIES.spotify },
@@ -105,7 +105,7 @@ const flagDefaults = {
       capabilities: CAPABILITIES["apple-music"],
     },
     "youtube-music": {
-      enabled: false,
+      enabled: true,
       capabilities: CAPABILITIES["youtube-music"],
     },
     lastfm: { enabled: false, capabilities: CAPABILITIES.lastfm },
@@ -114,8 +114,8 @@ const flagDefaults = {
 };
 
 const ApiLayer = HttpApiBuilder.layer(Api).pipe(
-  // The config and session groups need no bindings in this test; every flag
-  // falls back to its default because no Flagship binding is provided.
+  // The config and session groups need no bindings in this test; they use
+  // the shipped service availability.
   Layer.provide(ConfigGroupLive({})),
   Layer.provide(SessionGroupLive({})),
   Layer.provide(MergeGroupLive({ TOKEN_ENCRYPTION_KEY: "test-merge-secret" })),

@@ -3,37 +3,20 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "~/api";
 
-import { Flags, type FlagsSource } from "../flags";
-import { Session } from "../session";
+import { ServiceAvailability, type AvailabilitySource } from "../availability";
 
 /**
- * `GET /api/config`.
- *
- * The targeting key is the account behind the request's session cookie, so a
- * flag turned on for one person is reported on that account's very next
- * request. A visitor without a session, or a lookup that fails, reads the
- * reserved `anonymous` key: config decorates a page, so it must never be the
- * reason the page fails. Flagship is evaluated in a fresh service per request,
- * and within a request `snapshot` reads each flag once.
+ * `GET /api/config`: the services this build offers and their capabilities.
+ * The answer is the same for every request; the source only lets a local run
+ * or a test override a service without changing the constant.
  */
-export const ConfigGroupLive = (source: FlagsSource) =>
+export const ConfigGroupLive = (source: AvailabilitySource) =>
   HttpApiBuilder.group(Api, "config", (handlers) =>
-    handlers.handle("config", ({ request }) =>
+    handlers.handle("config", () =>
       Effect.gen(function* () {
-        const session = yield* Session;
-        const resolved = yield* session
-          .resolve(request)
-          .pipe(Effect.catchTag("UpstreamError", () => Effect.succeed(null)));
+        const availability = yield* ServiceAvailability;
 
-        return yield* Effect.gen(function* () {
-          const flags = yield* Flags;
-
-          return yield* flags.snapshot();
-        }).pipe(
-          Effect.provide(
-            Flags.layer(source, resolved?.account.id ?? "anonymous"),
-          ),
-        );
-      }),
+        return yield* availability.snapshot;
+      }).pipe(Effect.provide(ServiceAvailability.layer(source))),
     ),
   );

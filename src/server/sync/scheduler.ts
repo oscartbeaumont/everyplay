@@ -3,7 +3,7 @@ import { Context, Effect, Layer, Option, Schema } from "effect";
 import { UpstreamError } from "~/api/errors";
 
 import { Identities } from "../db/identities";
-import { Flags, type FlagsSource } from "../flags";
+import { ServiceAvailability, type AvailabilitySource } from "../availability";
 import type { MusicService } from "../services/MusicService";
 import { MusicServices } from "../services/registry";
 import { autoPauseAfterMs, isSyncableService } from "./policy";
@@ -163,8 +163,8 @@ export interface SyncSchedulerShape {
 }
 
 export interface SyncSchedulerOptions {
-  readonly source: FlagsSource;
-  /** The implementations this build ships; flags decide which are on. */
+  readonly source: AvailabilitySource;
+  /** The implementations this build ships; availability decides which are on. */
   readonly services: readonly MusicService[];
   /** The Worker's queue binding. */
   readonly queue: SyncQueueBinding;
@@ -216,10 +216,8 @@ const make = (
   });
 
 /**
- * The scheduler is built per Worker run with the Worker's flags source, so a
- * flag flipped in Flagship is picked up by the next trigger. The fan-out reads
- * flags for the `sync` targeting key: a scheduled run has no request account,
- * and service flags are rolled out to everyone at launch.
+ * The scheduler is built per Worker run with the Worker's service
+ * availability.
  */
 export class SyncScheduler extends Context.Service<
   SyncScheduler,
@@ -235,7 +233,7 @@ export class SyncScheduler extends Context.Service<
         Layer.mergeAll(
           SyncQueueLive(options.queue),
           MusicServices.layer(options.services).pipe(
-            Layer.provide(Flags.layer(options.source, "sync")),
+            Layer.provide(ServiceAvailability.layer(options.source)),
           ),
         ),
       ),

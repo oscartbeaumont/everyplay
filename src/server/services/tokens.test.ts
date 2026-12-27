@@ -1,7 +1,7 @@
 import { Effect, Layer } from "effect";
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
-import { Flags } from "../flags";
+import { ServiceAvailability } from "../availability";
 import { decryptToken, encryptToken } from "../crypto";
 import {
   Identities,
@@ -77,7 +77,7 @@ const run = <A, E>(
                 updateTokens: spies.updateTokens,
               }),
               MusicServices.layer([service]).pipe(
-                Layer.provide(Flags.layer({})),
+                Layer.provide(ServiceAvailability.layer({})),
               ),
             ),
           ),

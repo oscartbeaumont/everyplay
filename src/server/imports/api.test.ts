@@ -183,7 +183,7 @@ const build = async (lastfmEnabled = true) => {
     Layer.provide(BackupGroupTestLive),
     Layer.provide(
       ImportGroupLive({
-        FLAGS_OVERRIDE: JSON.stringify({ "service-lastfm": lastfmEnabled }),
+        SERVICE_OVERRIDE: JSON.stringify({ "service-lastfm": lastfmEnabled }),
       }),
     ),
     Layer.provide(

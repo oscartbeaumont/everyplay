@@ -71,7 +71,7 @@ interface Built {
 }
 
 const handlerFor = (options: {
-  readonly source?: { readonly FLAGS_OVERRIDE?: string };
+  readonly source?: { readonly SERVICE_OVERRIDE?: string };
   readonly found?: Identity | null;
   readonly rows?: readonly Identity[];
   readonly clock?: { now: number };
@@ -226,7 +226,7 @@ describe("POST /api/connections/:id/sync", () => {
 
   it("hides a disabled service, as its routes are hidden", async () => {
     built = handlerFor({
-      source: { FLAGS_OVERRIDE: '{"service-lastfm":false}' },
+      source: { SERVICE_OVERRIDE: '{"service-lastfm":false}' },
       found: identity({ service: "lastfm" }),
     });
 
@@ -240,7 +240,7 @@ describe("POST /api/connections/:id/sync", () => {
 
   it("has nothing to refresh for a service without history", async () => {
     built = handlerFor({
-      source: { FLAGS_OVERRIDE: '{"service-youtube-music":true}' },
+      source: { SERVICE_OVERRIDE: '{"service-youtube-music":true}' },
       found: identity({ service: "youtube-music" }),
     });
 

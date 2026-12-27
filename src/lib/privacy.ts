@@ -23,6 +23,10 @@ export const retentionRows: readonly RetentionRow[] = [
     keptFor: "Kept unless you choose to delete them",
   },
   {
+    what: "Job history and matched tracks",
+    keptFor: "Deleted within 30 days of creation",
+  },
+  {
     what: "Deleted accounts",
     keptFor: "Removed within 24 hours",
   },

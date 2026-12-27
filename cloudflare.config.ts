@@ -8,15 +8,6 @@ import { bindings, defineConfig, exports, triggers } from "cf/config";
  */
 const WORKER_NAME = "spotistats";
 
-/**
- * The Flagship app (still named `spotistats`, P0.3). It carries the flags from
- * ARCHITECTURE §9 at their documented defaults, so a targetable flag can be
- * changed from the dashboard without a redeploy. Development reads
- * `FLAGS_OVERRIDE` instead, because miniflare support for Flagship may lag
- * (T02).
- */
-const FLAGSHIP_APP_ID = "ea610ba2-a1d5-45b8-9657-8a2e89387521";
-
 /** Workflow names are account-wide, so they carry the Worker's name too. */
 const workflowName = (name: string) => `${WORKER_NAME}-${name}`;
 
@@ -78,7 +69,6 @@ const env = {
     name: workflowName("merge-accounts"),
   }),
   FILES: bindings.r2({ name: "spotistats-files" }),
-  FLAGS: bindings.flagship({ id: FLAGSHIP_APP_ID }),
   EVERYPLAY_QUEUE: bindings.queue({
     name: "spotistats",
   }),
@@ -149,23 +139,24 @@ export default defineConfig(({ isPreview, mode }) => ({
         limits: { steps: 10_000 },
       }),
     },
-    // Development only: miniflare support for Flagship may lag, and the tests
-    // inject their own layer, so local runs read an override instead (T02). It
-    // is absent from production so a stale override can never ship.
+    // Development only: tests inject their own layer and local runs read a
+    // service override so waitlisted services can be exercised. It is absent
+    // from production so a stale override can never ship.
     //
     // A preview is not development even when it is built with the default
     // mode: `cf previews deploy` evaluates the config as "development" unless
     // CI passes `--mode production`, and a preview shares the production D1
-    // database. The `!isPreview` guard keeps the local flag override and the
+    // database. The `!isPreview` guard keeps the local service override and the
     // dev sign-in secret out of it either way.
     env:
       mode === "development" && !isPreview
         ? {
             ...env,
-            // A local run can turn any service flag on for QA without editing
-            // this file: `FLAGS_OVERRIDE='{"service-lastfm":true}' pnpm dev`.
-            FLAGS_OVERRIDE: bindings.text<string>(
-              process.env.FLAGS_OVERRIDE ?? "{}",
+            // A local run can enable a waitlisted service for QA without
+            // editing this file:
+            // `SERVICE_OVERRIDE='{"service-lastfm":true}' pnpm dev`.
+            SERVICE_OVERRIDE: bindings.text<string>(
+              process.env.SERVICE_OVERRIDE ?? "{}",
             ),
             // The QA sign-in route (POST /__dev/session). Declared as a
             // secret so a local `.dev.vars` supplies it: a text default is

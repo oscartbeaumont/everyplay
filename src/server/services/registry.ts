@@ -2,18 +2,18 @@ import { Context, Effect, Layer } from "effect";
 
 import type { Capabilities, ServiceId } from "~/api";
 
-import { Flags, SERVICE_IDS } from "../flags";
+import { ServiceAvailability, SERVICE_IDS } from "../availability";
 import { capabilitiesOf } from "./capabilities";
 import { ServiceDisabled, ServiceNotSupported } from "./errors";
 import type { MusicService } from "./MusicService";
 
 /**
- * Every music service this build knows about, behind the service flags.
+ * Every music service this build knows about, subject to service availability.
  *
  * Callers ask for a service by id and get either the implementation or a
  * declared failure: a flag that is off (`ServiceDisabled`) or a build that
  * does not include the implementation yet (`ServiceNotSupported`). Nothing
- * else has to remember to check Flagship.
+ * else has to remember to check availability.
  */
 
 export interface MusicServicesService {
@@ -33,9 +33,9 @@ export interface MusicServicesService {
 
 const make = (
   services: readonly MusicService[],
-): Effect.Effect<MusicServicesService, never, Flags> =>
+): Effect.Effect<MusicServicesService, never, ServiceAvailability> =>
   Effect.gen(function* () {
-    const flags = yield* Flags;
+    const flags = yield* ServiceAvailability;
     // Duplicate ids are a wiring mistake, but the last registration winning is
     // deterministic and keeps the layer constructor total.
     const byId = new Map(services.map((service) => [service.id, service]));
@@ -87,11 +87,11 @@ export class MusicServices extends Context.Service<
 
   /**
    * The registry is built once per request/job with the implementations the
-   * Worker exports. Flags is read lazily through the service, so a flag change
+   * Worker exports. ServiceAvailability is read lazily through the service, so a flag change
    * is visible on the next `get` rather than frozen at layer construction.
    */
   static readonly layer = (
     services: readonly MusicService[],
-  ): Layer.Layer<MusicServices, never, Flags> =>
+  ): Layer.Layer<MusicServices, never, ServiceAvailability> =>
     Layer.effect(this, this.make(services));
 }

@@ -53,8 +53,11 @@ export const autoPauseAfterMs = 183 * day;
  */
 export const manualRefreshIntervalMs = minute;
 
-/** Finished jobs are kept for 90 days, then their D1 row and hub are removed. */
-export const finishedJobRetentionMs = 90 * day;
+/**
+ * Jobs are removed 29 days after creation (finished or not). The day of slack
+ * before YouTube's 30-day API data limit covers the nightly sweep's schedule.
+ */
+export const jobRetentionMs = 29 * day;
 
 /**
  * The nightly sweep warns this far ahead of a credential expiring. Apple Music

@@ -344,32 +344,18 @@ const make = Effect.gen(function* () {
     );
 
   /**
-   * The ids the nightly cleanup will delete, read before the rows go so their
-   * JobHubs can be cleared too. Unfinished jobs are never listed.
+   * The nightly cleanup; every job created before the cutoff, finished or not.
+   * The deleted ids are returned so exactly their JobHubs are cleared, rather
+   * than every hub created before the cutoff (which could include one inserted
+   * since).
    */
-  const finishedBefore = (beforeMs: number) =>
-    sql<{ id: string }>`
-      SELECT id
-      FROM jobs
-      WHERE finished_at IS NOT NULL AND finished_at < ${beforeMs}
-      ORDER BY finished_at ASC, id ASC
-    `.pipe(
-      Effect.mapError(databaseError("Failed to list the finished jobs")),
-      Effect.map((rows) => rows.map((row) => row.id)),
-    );
-
-  /**
-   * The nightly cleanup; unfinished jobs are never removed. The deleted ids
-   * are returned so exactly their JobHubs are cleared, rather than every hub
-   * finished before the cutoff (which could include one inserted since).
-   */
-  const removeFinishedBefore = (beforeMs: number) =>
+  const removeExpiredBefore = (beforeMs: number) =>
     sql<{ id: string }>`
       DELETE FROM jobs
-      WHERE finished_at IS NOT NULL AND finished_at < ${beforeMs}
+      WHERE created_at < ${beforeMs}
       RETURNING id
     `.pipe(
-      Effect.mapError(databaseError("Failed to delete the finished jobs")),
+      Effect.mapError(databaseError("Failed to delete the expired jobs")),
       Effect.map((rows) => rows.map((row) => row.id)),
     );
 
@@ -385,8 +371,7 @@ const make = Effect.gen(function* () {
     finish,
     moveToAccount,
     markResultSeen,
-    finishedBefore,
-    removeFinishedBefore,
+    removeExpiredBefore,
   };
 });
 
@@ -433,10 +418,7 @@ export interface JobsService {
     id: string,
     now: number,
   ) => Effect.Effect<boolean, UpstreamError>;
-  readonly finishedBefore: (
-    beforeMs: number,
-  ) => Effect.Effect<ReadonlyArray<string>, UpstreamError>;
-  readonly removeFinishedBefore: (
+  readonly removeExpiredBefore: (
     beforeMs: number,
   ) => Effect.Effect<ReadonlyArray<string>, UpstreamError>;
 }

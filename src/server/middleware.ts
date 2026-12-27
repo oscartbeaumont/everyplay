@@ -50,7 +50,7 @@ import { UserStoresLive } from "./userStore/client";
 /**
  * The generic OAuth routes read the database and the service list per request,
  * so they are built here with the Worker's bindings rather than imported with
- * the page render. `env` doubles as the `FlagsSource` the registry reads.
+ * the page render. `env` doubles as the `AvailabilitySource` the registry reads.
  * Building the handler is only assembling layers, so doing it per request keeps
  * module evaluation free of binding reads.
  */
@@ -170,11 +170,11 @@ const resolvePublicProfile = async (
 };
 
 /**
- * Whether this is a local run. `FLAGS_OVERRIDE` is provisioned only in
+ * Whether this is a local run. `SERVICE_OVERRIDE` is provisioned only in
  * development (T01), so its presence is the one binding-level signal a local
  * deploy has; the dev sign-in needs more than that (see below).
  */
-const isDevelopment = env.FLAGS_OVERRIDE !== undefined;
+const isDevelopment = env.SERVICE_OVERRIDE !== undefined;
 
 export default createMiddleware(
   {
@@ -213,7 +213,7 @@ export default createMiddleware(
     },
     // The handler itself also requires `DEV_SESSION=on`; wiring it only in
     // development keeps the route out of a production build entirely. It is
-    // deliberately not tied to `FLAGS_OVERRIDE`: a local run wants flags on
+    // deliberately not tied to `SERVICE_OVERRIDE`: a local run wants services on
     // without necessarily growing an account-creating endpoint.
     devSession: isDevelopment ? createDevSessionHandler(workerEnv) : undefined,
     handleSitemap: sitemap,

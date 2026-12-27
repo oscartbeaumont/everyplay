@@ -22,7 +22,7 @@ import {
 import { OAuthStates } from "../db/oauthStates";
 import { Profiles, type ProfilesService } from "../db/profiles";
 import { Sessions } from "../db/sessions";
-import { Flags, type FlagsSource } from "../flags";
+import { ServiceAvailability, type AvailabilitySource } from "../availability";
 import type {
   MusicService,
   ServiceIdentity,
@@ -139,9 +139,9 @@ export const parseAuthPath = (pathname: string): AuthRoute | null => {
 /** The inputs the routes cannot read from the Effect context. */
 export interface AuthRoutesOptions {
   readonly db: D1Database;
-  /** The services this build ships; the registry applies their flags. */
+  /** The services this build ships; the registry applies service availability. */
   readonly services: readonly MusicService[];
-  readonly flags: FlagsSource;
+  readonly flags: AvailabilitySource;
   /** `TOKEN_ENCRYPTION_KEY`, for sealing tokens and signing merge offers. */
   readonly tokenKey: string;
   /** The origin whose redirect URIs are registered with the providers. */
@@ -156,7 +156,7 @@ interface AuthContext {
   readonly tokenKey: string;
   readonly publicOrigin: string;
   readonly services: readonly MusicService[];
-  readonly flags: FlagsSource;
+  readonly flags: AvailabilitySource;
   readonly now: () => number;
   readonly rateLimit: RateLimiter;
 }
@@ -428,7 +428,7 @@ const replayFormPost = async (request: Request): Promise<Response> => {
   });
 };
 
-/** A service this request may use, or `null` when its flag is off. */
+/** A service this request may use, or `null` when the service is off. */
 const serviceFor = (
   service: ServiceId,
 ): Effect.Effect<MusicService | null, never, MusicServices> =>
@@ -581,7 +581,7 @@ const start = (
 
     if (access === null) return badRequest();
 
-    // Bounce before touching a flag or a state: a preview or legacy host must
+    // Bounce before touching availability or a state: a preview or legacy host must
     // run the whole flow on the origin whose redirect URI is registered.
     const origin = originFor(request, context.publicOrigin);
     const requestOrigin = new URL(request.url).origin;
@@ -1051,8 +1051,7 @@ const callback = (
 /**
  * Dispatches one auth request.
  *
- * The registry is built per request with the account's targeting key, so a
- * service enabled only for one account can still be linked by that account.
+ * The registry is built per request from the Worker's service availability.
  */
 const handle = (
   context: AuthContext,
@@ -1089,7 +1088,6 @@ const handle = (
 
     const session = yield* Session;
     const resolved = yield* session.resolve(request);
-    const targetingKey = resolved?.account.id ?? "anonymous";
 
     const response =
       route.action === "start"
@@ -1128,7 +1126,7 @@ const handle = (
     return yield* response.pipe(
       Effect.provide(
         MusicServices.layer(context.services).pipe(
-          Layer.provide(Flags.layer(context.flags, targetingKey)),
+          Layer.provide(ServiceAvailability.layer(context.flags)),
         ),
       ),
     );

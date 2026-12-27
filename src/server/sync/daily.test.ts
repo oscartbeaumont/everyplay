@@ -10,7 +10,7 @@ import { Sessions } from "../db/sessions";
 import { createTestDatabase, type TestDatabase } from "../db/testDatabase";
 import { JobHubs, type JobHubStub } from "../jobs/hub";
 import { ProfileService } from "../profiles";
-import type { FlagsSource } from "../flags";
+import type { AvailabilitySource } from "../availability";
 import type { MusicService } from "../services/MusicService";
 import { fakeService } from "../services/testDoubles";
 import { DailyMaintenance } from "./daily";
@@ -20,7 +20,7 @@ const day = 24 * 60 * 60 * 1000;
 
 interface Options {
   readonly releasedNames?: number;
-  readonly flags?: FlagsSource;
+  readonly flags?: AvailabilitySource;
   readonly services?: readonly MusicService[];
 }
 
@@ -119,8 +119,8 @@ const createJob = (
   );
 
 /** Apple Music is off by default; these cases switch it on explicitly. */
-const appleEnabled: FlagsSource = {
-  FLAGS_OVERRIDE: '{"service-apple-music":true}',
+const appleEnabled: AvailabilitySource = {
+  SERVICE_OVERRIDE: '{"service-apple-music":true}',
 };
 
 const connection = (options: {
@@ -320,7 +320,7 @@ describe("daily maintenance", () => {
     expect(report.usernamesReleased).toBe(3);
   });
 
-  it("deletes finished jobs after ninety days and clears their hubs", async () => {
+  it("deletes finished jobs after the retention window and clears their hubs", async () => {
     const { run, deletedHubs } = start();
 
     const result = await run(
@@ -413,7 +413,7 @@ describe("daily maintenance", () => {
     expect(result.oauthStatesRemoved).toBe(1);
   });
 
-  it("never deletes a job that has not finished", async () => {
+  it("sweeps an abandoned unfinished job and clears its hub", async () => {
     const { run, deletedHubs } = start();
 
     const result = await run(
@@ -427,12 +427,16 @@ describe("daily maintenance", () => {
         const daily = yield* DailyMaintenance;
         const report = yield* daily.run;
 
-        return { report, job: yield* jobs.byId(running.id) };
+        return {
+          report,
+          job: yield* jobs.byId(running.id),
+          jobId: running.id,
+        };
       }),
     );
 
-    expect(result.report.jobsRemoved).toBe(0);
-    expect(deletedHubs).toEqual([]);
-    expect(result.job).not.toBeNull();
+    expect(result.report.jobsRemoved).toBe(1);
+    expect(deletedHubs).toEqual([result.jobId]);
+    expect(result.job).toBeNull();
   });
 });

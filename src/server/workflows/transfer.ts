@@ -13,7 +13,7 @@ import { Identities } from "../db/identities";
 import { Jobs as JobsStore } from "../db/jobs";
 import { MatchCache } from "../db/matchCache";
 import { CloudflareEnvLive, type Env } from "../env";
-import { Flags } from "../flags";
+import { ServiceAvailability } from "../availability";
 import { Matcher } from "../matching/matcher";
 import { musicServices } from "../services";
 import { MusicServices } from "../services/registry";
@@ -188,7 +188,7 @@ export class TransferWorkflow extends WorkflowEntrypoint<Env> {
 
     const accountId = job.accountId;
 
-    const flags = Flags.layer(env, accountId);
+    const flags = ServiceAvailability.layer(env);
     const music = MusicServices.layer(musicServices(env)).pipe(
       Layer.provide(flags),
     );

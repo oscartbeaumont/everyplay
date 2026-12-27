@@ -52,7 +52,7 @@ export const createJobLiveHandler =
       !originAllowed(
         request.headers.get("Origin"),
         env.PUBLIC_ORIGIN,
-        env.FLAGS_OVERRIDE !== undefined,
+        env.SERVICE_OVERRIDE !== undefined,
       )
     ) {
       return plain("Forbidden.", 403);

@@ -6,8 +6,8 @@ import { normaliseContactEmail } from "./settings";
 /**
  * The services that have a waitlist page.
  *
- * YouTube Music is deliberately absent: it is being worked on directly, so it
- * stays a planned pill on the landing page without a waitlist.
+ * YouTube Music is absent because it is live; the remaining waitlist entries
+ * are the services still waiting on a developer account or API access.
  */
 export const waitlistServiceIds = [
   "apple-music",

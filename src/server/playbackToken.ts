@@ -5,7 +5,7 @@ import { Accounts } from "./db/accounts";
 import { Identities, type Identity } from "./db/identities";
 import { Sessions } from "./db/sessions";
 import { CloudflareEnvLive, type Env } from "./env";
-import { Flags } from "./flags";
+import { ServiceAvailability } from "./availability";
 import { musicServices } from "./services";
 import { MusicServices } from "./services/registry";
 import { spotifyPlaybackScopes } from "./services/spotify";
@@ -93,7 +93,7 @@ export const createPlaybackTokenHandler =
 
       const identitiesLayer = Identities.layer.pipe(Layer.provide(database));
       const musicLayer = MusicServices.layer(musicServices(env)).pipe(
-        Layer.provide(Flags.layer(env, resolved.account.id)),
+        Layer.provide(ServiceAvailability.layer(env)),
       );
       const tokensLayer =
         options.tokens !== undefined

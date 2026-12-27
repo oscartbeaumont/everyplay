@@ -14,8 +14,10 @@ import { isTerminal } from "~/lib/jobs";
 
 import { withAccount } from "../api";
 import { Identities } from "../db/identities";
-import type { Env } from "../env";
-import { Flags } from "../flags";
+import {
+  ServiceAvailability,
+  type AvailabilitySource,
+} from "../availability";
 import { toRecord } from "../jobs/api";
 import { JobHubs } from "../jobs/hub";
 import { Jobs } from "../jobs/jobs";
@@ -114,7 +116,7 @@ const publishProgress = (
   });
 
 export const ImportGroupLive = (
-  env: Pick<Env, "FLAGS" | "FLAGS_OVERRIDE">,
+  env: AvailabilitySource,
 ) =>
   HttpApiBuilder.group(Api, "imports", (handlers) =>
     handlers
@@ -147,10 +149,10 @@ export const ImportGroupLive = (
       .handle("lastfmBackfill", ({ request, payload }) =>
         withAccount(request, ({ account }) =>
           Effect.gen(function* () {
-            const flags = yield* Flags;
+            const flags = yield* ServiceAvailability;
 
-            // A service whose flag is off is indistinguishable from one this
-            // build does not ship (ARCHITECTURE §9).
+            // A disabled service is indistinguishable from one this build does
+            // not ship (ARCHITECTURE §9).
             if (!(yield* flags.isServiceEnabled("lastfm"))) {
               return yield* notFound();
             }
@@ -183,7 +185,7 @@ export const ImportGroupLive = (
                 params,
               }),
             );
-          }).pipe(Effect.provide(Flags.layer(env, account.id))),
+          }).pipe(Effect.provide(ServiceAvailability.layer(env))),
         ),
       )
       .handle("batches", ({ request, params, payload }) =>

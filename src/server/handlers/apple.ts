@@ -12,7 +12,7 @@ import { DatabaseLive } from "../db";
 import { Accounts } from "../db/accounts";
 import { Identities } from "../db/identities";
 import { Sessions } from "../db/sessions";
-import { Flags, type FlagsSource } from "../flags";
+import { ServiceAvailability, type AvailabilitySource } from "../availability";
 import { Session } from "../session";
 import {
   verifyMusicUserToken,
@@ -86,7 +86,7 @@ const methodNotAllowed = (allow: string): Response =>
 
 export interface AppleRoutesOptions {
   readonly db: D1Database;
-  readonly flags: FlagsSource;
+  readonly flags: AvailabilitySource;
   /** `TOKEN_ENCRYPTION_KEY`, for sealing the Music User Token. */
   readonly tokenKey: string;
   /** The Apple credentials and the limiter the service calls use. */
@@ -98,20 +98,17 @@ export interface AppleRoutesOptions {
 interface AppleRequestContext {
   readonly tokenKey: string;
   readonly bindings: AppleBindings;
-  readonly flags: FlagsSource;
+  readonly flags: AvailabilitySource;
   readonly now: () => number;
 }
 
-/** Whether Apple Music is enabled for this request's account. */
-const appleEnabled = (
-  source: FlagsSource,
-  accountId: string,
-): Effect.Effect<boolean> =>
+/** Whether Apple Music is enabled on this build. */
+const appleEnabled = (source: AvailabilitySource): Effect.Effect<boolean> =>
   Effect.gen(function* () {
-    const flags = yield* Flags;
+    const flags = yield* ServiceAvailability;
 
     return yield* flags.isServiceEnabled("apple-music");
-  }).pipe(Effect.provide(Flags.layer(source, accountId)));
+  }).pipe(Effect.provide(ServiceAvailability.layer(source)));
 
 const readMusicToken = (
   request: Request,
@@ -142,11 +139,11 @@ const developerToken = (
     const session = yield* Session;
     const resolved = yield* session.resolve(request);
 
-    // The flag is checked before the session so a disabled service answers
+    // Availability is checked before the session so a disabled service answers
     // 404 even to a caller with no cookie; a 401 would confirm the route
     // exists (T15's acceptance criteria).
     if (
-      !(yield* appleEnabled(context.flags, resolved?.account.id ?? "anonymous"))
+      !(yield* appleEnabled(context.flags))
     ) {
       return notFound();
     }
@@ -189,10 +186,10 @@ const musicToken = (
     const session = yield* Session;
     const resolved = yield* session.resolve(request);
 
-    // As with the developer token, the flag wins over authentication so a
+    // As with the developer token, availability wins over authentication so a
     // disabled service cannot be discovered through a 401.
     if (
-      !(yield* appleEnabled(context.flags, resolved?.account.id ?? "anonymous"))
+      !(yield* appleEnabled(context.flags))
     ) {
       return notFound();
     }

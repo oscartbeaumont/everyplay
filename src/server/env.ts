@@ -34,9 +34,6 @@ export interface Env {
   /** Uploads (7-day lifecycle) and backup archives (24-hour lifecycle). */
   readonly FILES: R2Bucket;
 
-  /** The Flagship app; absent until P0.3 exists. */
-  readonly FLAGS?: Flagship;
-
   /** Sync fan-out. The queue resource keeps its original `spotistats` name. */
   readonly EVERYPLAY_QUEUE: Queue<unknown>;
 
@@ -46,10 +43,10 @@ export interface Env {
   readonly PUBLIC_ORIGIN: string;
 
   /**
-   * Development only. JSON `{ [flag]: boolean }` that replaces Flagship
-   * evaluation, because miniflare support for it may lag (T02).
+   * Development only. JSON `{ [service-<id>]: boolean }` that overrides
+   * `SERVICE_ENABLED` for a local run or a test.
    */
-  readonly FLAGS_OVERRIDE?: string;
+  readonly SERVICE_OVERRIDE?: string;
 
   /**
    * Development only. `"on"` enables `POST /__dev/session`, the QA sign-in

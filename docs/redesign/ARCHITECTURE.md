@@ -15,8 +15,7 @@ Browser ── HTTPS ──> Worker (SSR + /api + /@user + OG)
   sessions,      stats queries     over WebSocket
   usernames,
   profiles, jobs,       UpstreamLimiter DO (one per service): rate limits + daily quotas
-  match cache           Flagship FLAGS: service and feature flags
-                        Queue + cron: periodic history sync
+  match cache           Queue + cron: periodic history sync
 ```
 
 **Why per-user Durable Objects.** D1 is at 4.98 GB of 10 GB with one service. Plays only ever get queried for one account at a time, so each account gets its own SQLite database (a `UserStore` Durable Object, 10 GB each) holding only its plays and the tracks it has played. Stats queries run next to the data, deleting an account is one call, and global D1 shrinks to a few MB of account metadata.
@@ -35,8 +34,7 @@ Browser ── HTTPS ──> Worker (SSR + /api + /@user + OG)
 | `TRANSFER` | Workflow `TransferWorkflow` | Match → review → write |
 | `BACKUP` | Workflow `BackupWorkflow` | Library → archive in R2 |
 | `MERGE` | Workflow `MergeAccountsWorkflow` | Account merge |
-| `FILES` | R2 bucket `spotistats-files` | `uploads/` (lifecycle 7 days), `backups/` (lifecycle 1 day) |
-| `FLAGS` | Flagship, app `spotistats` | Section 9 |
+| `FILES` | R2 bucket `spotistats-files` | `uploads/` (lifecycle 7 days), `backups/` (lifecycle 1 day), `transfers/` (15 days) |
 | `EVERYPLAY_QUEUE` | Queue (resource still `spotistats`) | Sync fan-out, binding renamed from `SPOTISTATS_QUEUE` |
 | Cron `*/15 * * * *` | existing | Enqueue due syncs |
 | Cron `17 3 * * *` | new | Daily: token expiry checks, username releases, job cleanup |
@@ -268,7 +266,7 @@ T07 ports the existing SQL from `src/server/insights.ts` and `src/server/trackin
 
 `GET /api/auth/:service/start?intent=signin|link|scopes&access=read|write&return=/path`
 
-1. Check the service flag; disabled services return 404.
+1. Check service availability; disabled services return 404.
 2. Create an `oauth_states` row (random state, PKCE verifier where supported, requested scopes, intent, current account for link/scopes, sanitised `return` path).
 3. Redirect to the provider.
 
@@ -434,15 +432,19 @@ Events: `{ type: 'phase', phase }`, `{ type: 'progress', done, total, label }`, 
 
 - Unseen finished jobs (`result_seen = 0`) show a badge on Library and a toast on the next visit.
 
-## 9. Feature flags (Cloudflare Flagship)
+## 9. Service availability
 
-`src/server/flags.ts`: an Effect service `Flags` wrapping `env.FLAGS`. It evaluates each flag once per request with context `{ targetingKey: accountId ?? 'anonymous' }`, so Oscar can enable a service for his own account first with a targeting rule.
+There is no remote feature-flag service. `src/server/availability.ts` owns the `ServiceAvailability` Effect service and the `SERVICE_ENABLED` constant:
 
-| Key | Default | Controls |
+| Service | Enabled | Notes |
 |---|---|---|
-| `service-youtube-music` | `false` | Sign-in/connect, sync, transfers to and from YouTube Music |
+| `spotify` | `true` | Live |
+| `youtube-music` | `true` | Live; YouTube Data API v3, subject to its 30-day data limit |
+| `apple-music` | `false` | Waitlist |
+| `lastfm` | `false` | Waitlist |
+| `soundcloud` | `false` | Waitlist |
 
-YouTube Music is the only service still behind a flag. Spotify is live, and Apple Music, Last.fm and SoundCloud are hardcoded disabled in `FIXED_SERVICE_ENABLED` while they sit on the waitlist. `FLAGS_OVERRIDE` can still force any service for local development and tests, but production never has that binding.
+Launching or retiring a service is a one-line change to `SERVICE_ENABLED` and a deploy.
 
 A disabled service:
 - is hidden from sign-in and connect,
@@ -453,9 +455,11 @@ A disabled service:
 
 Its existing plays still count in stats, labelled by source.
 
-The client gets flags through `GET /api/config` (and SSR) as `{ services: { [id]: { enabled, capabilities } } }`.
+The client gets the snapshot through `GET /api/config` (and SSR) as `{ services: { [id]: { enabled, capabilities } } }`.
 
-**Local development and tests:** `FLAGS_OVERRIDE` (JSON text var, dev only) short-circuits evaluation, because miniflare support for Flagship may lag. Tests inject a `Flags` layer.
+**Local development and tests:** `SERVICE_OVERRIDE` (JSON text var, dev only) can turn any service on or off for a local run; production never has that binding. Tests inject a `ServiceAvailability` layer.
+
+**YouTube API data retention:** stored YouTube API data is deleted within 30 days. The match cache expires YouTube rows after 30 days; every finished job row and its JobHub are deleted 29 days after creation; R2 transfer snapshots expire after 15 days.
 
 ## 10. Security
 

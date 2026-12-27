@@ -13,7 +13,7 @@ import {
 
 import type { Account } from "./db/accounts";
 import { Identities, type Identity } from "./db/identities";
-import { Flags, type FlagsSource } from "./flags";
+import { ServiceAvailability, type AvailabilitySource } from "./availability";
 import {
   Session,
   readSessionToken,
@@ -108,17 +108,16 @@ export const withAccount = <A, E, R>(
   });
 
 /**
- * Who is signed in, what is connected and which flags are on.
+ * Who is signed in, what is connected and which services are on.
  *
  * Shared by `GET /api/session` and the page render: the server needs the same
  * answer before it can choose between the landing page and the overview, and
- * both callers must see one account's view. Flags are evaluated for the
- * account's targeting key, so a service enabled for one account is reported on
- * that account's very next request.
+ * both callers must see one account's view. The service snapshot is the same
+ * for every account.
  */
 export const sessionView = (
   request: SessionRequest,
-  source: FlagsSource,
+  source: AvailabilitySource,
 ): Effect.Effect<SessionResponse | null, UpstreamError, Session | Identities> =>
   Effect.gen(function* () {
     const session = yield* Session;
@@ -128,10 +127,10 @@ export const sessionView = (
 
     const identities = yield* Identities;
     const flags = yield* Effect.gen(function* () {
-      const service = yield* Flags;
+      const service = yield* ServiceAvailability;
 
-      return yield* service.snapshot();
-    }).pipe(Effect.provide(Flags.layer(source, resolved.account.id)));
+      return yield* service.snapshot;
+    }).pipe(Effect.provide(ServiceAvailability.layer(source)));
 
     const connections = yield* identities.listByAccount(resolved.account.id);
 
@@ -152,7 +151,7 @@ export const sessionView = (
  * Logout is idempotent: an expired or missing cookie is cleared too, because
  * otherwise the browser would keep sending it with every visit.
  */
-export const SessionGroupLive = (source: FlagsSource) =>
+export const SessionGroupLive = (source: AvailabilitySource) =>
   HttpApiBuilder.group(Api, "session", (handlers) =>
     handlers
       .handle("session", ({ request }) =>

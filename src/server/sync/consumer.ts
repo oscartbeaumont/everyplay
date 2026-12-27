@@ -202,7 +202,7 @@ const make = (
         const resolved = yield* resolveService(identity);
 
         // A disabled service is skipped without a write (ARCHITECTURE §9): the
-        // flag can come back on and the connection must still be intact.
+        // service can come back on and the connection must still be intact.
         if (resolved.kind === "disabled") {
           return { _tag: "skipped", reason: "disabled" } as const;
         }
@@ -300,7 +300,7 @@ const make = (
 /**
  * The consumer is built once per Worker run, so a queued message sees the same
  * service implementations the OAuth routes do. `MusicServices` is provided by
- * the Worker's sync layer with the flags source the cron should use.
+ * the Worker's sync layer with the service availability the cron should use.
  */
 export class SyncConsumer extends Context.Service<
   SyncConsumer,

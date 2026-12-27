@@ -41,7 +41,7 @@ export interface DevSessionSource {
   readonly USER_STORE?: Env["USER_STORE"];
   /**
    * The explicit opt-in for this route. It is `"on"` only in a developer's
-   * `.dev.vars`, so a local run that merely sets `FLAGS_OVERRIDE` does not
+   * `.dev.vars`, so a local run that merely sets `SERVICE_OVERRIDE` does not
    * grow an account-creating endpoint. Anything else (including absent) is a
    * 404, the same answer as a route this build does not ship.
    */

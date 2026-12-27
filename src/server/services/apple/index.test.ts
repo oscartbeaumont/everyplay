@@ -1,7 +1,7 @@
 import { Effect, Layer, Option, Stream } from "effect";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { Flags } from "../../flags";
+import { ServiceAvailability } from "../../availability";
 import { MusicServices } from "../registry";
 import { ServiceNotSupported, ServiceUnauthorized } from "../errors";
 import type { ServiceConnection } from "../MusicService";
@@ -901,8 +901,8 @@ const registry = (enabled: boolean) =>
       Effect.provide(
         MusicServices.layer(musicServices(registryBindings)).pipe(
           Layer.provide(
-            Flags.layer({
-              FLAGS_OVERRIDE: JSON.stringify({
+            ServiceAvailability.layer({
+              SERVICE_OVERRIDE: JSON.stringify({
                 "service-apple-music": enabled,
               }),
             }),

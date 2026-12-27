@@ -270,7 +270,7 @@ describe("Jobs", () => {
       }),
     );
 
-    const removed = await run((jobs) => jobs.removeFinishedBefore(3_000));
+    const removed = await run((jobs) => jobs.removeExpiredBefore(3_000));
 
     expect(removed).toEqual(ids);
   });
@@ -344,7 +344,7 @@ describe("Jobs", () => {
     expect(stored?.resultJson).toBeNull();
   });
 
-  it("lists the ids the cleanup will remove before deleting them", async () => {
+  it("removes jobs created before the cutoff, finished or not", async () => {
     const created = await run((jobs) =>
       Effect.gen(function* () {
         // The two-active-jobs cap means each job has to finish before the
@@ -357,7 +357,7 @@ describe("Jobs", () => {
           1_000,
         );
 
-        const recent = yield* createJob(jobs, newTransfer(), 0);
+        const recent = yield* createJob(jobs, newTransfer(), 6_000);
 
         yield* jobs.finish(
           recent.id,
@@ -371,12 +371,16 @@ describe("Jobs", () => {
       }),
     );
 
-    const before = await run((jobs) => jobs.finishedBefore(5_000));
+    const removed = await run((jobs) => jobs.removeExpiredBefore(5_000));
+    const left = await run((jobs) => jobs.listByAccount("account-1", 10));
 
-    expect(before).toEqual([created.old]);
+    expect(new Set(removed)).toEqual(
+      new Set([created.old, created.unfinished]),
+    );
+    expect(left.map((job) => job.id)).toEqual([created.recent]);
   });
 
-  it("cleans up only the finished jobs older than the cutoff", async () => {
+  it("keeps jobs created after the cutoff", async () => {
     await run((jobs) =>
       Effect.gen(function* () {
         const old = yield* createJob(jobs, newTransfer(), 0);
@@ -387,7 +391,7 @@ describe("Jobs", () => {
           1_000,
         );
 
-        const recent = yield* createJob(jobs, newTransfer(), 0);
+        const recent = yield* createJob(jobs, newTransfer(), 6_000);
 
         yield* jobs.finish(
           recent.id,
@@ -395,11 +399,11 @@ describe("Jobs", () => {
           9_000,
         );
 
-        yield* createJob(jobs, newTransfer(), 0);
+        yield* createJob(jobs, newTransfer(), 6_000);
       }),
     );
 
-    const removed = await run((jobs) => jobs.removeFinishedBefore(5_000));
+    const removed = await run((jobs) => jobs.removeExpiredBefore(5_000));
     const left = await run((jobs) => jobs.listByAccount("account-1", 10));
 
     expect(removed).toHaveLength(1);
