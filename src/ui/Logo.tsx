@@ -85,6 +85,9 @@ export function LogoWordmark(props: { size?: number; class?: string }) {
 /**
  * The lockup: a tiled glyph and the wordmark as live text, so it stays crisp
  * and follows the theme rather than being an image.
+ *
+ * Every dimension derives from `--logo-size`, so a caller can set the size
+ * from a class (see `HeaderLogo`) as well as from the `size` prop.
  */
 export function LogoLockup(props: {
   /** The tile's size; the wordmark scales with it. */
@@ -92,14 +95,19 @@ export function LogoLockup(props: {
   tone?: "paper" | "ink";
   class?: string;
 }) {
-  const size = () => props.size ?? 52;
   const ink = () => props.tone === "ink";
 
   return (
-    <span class={`inline-flex items-center ${props.class ?? ""}`} style={{ gap: `${size() * 0.27}px` }}>
+    <span
+      class={`inline-flex items-center ${props.class ?? ""}`}
+      style={{
+        ...(props.size === undefined ? null : { "--logo-size": `${props.size}px` }),
+        gap: "calc(var(--logo-size, 52px) * 0.27)",
+      }}
+    >
       <span
         class={`grid shrink-0 place-items-center rounded-[22%] ${ink() ? "bg-paper" : "bg-surface"}`}
-        style={{ width: `${size()}px`, height: `${size()}px` }}
+        style={{ width: "var(--logo-size, 52px)", height: "var(--logo-size, 52px)" }}
       >
         <span class="block" style={{ width: "89%", height: "89%" }}>
           <Glyph />
@@ -108,7 +116,7 @@ export function LogoLockup(props: {
       <span
         class={`font-sans font-bold ${ink() ? "text-paper" : "text-ink"}`}
         style={{
-          "font-size": `${size() * 0.73}px`,
+          "font-size": "calc(var(--logo-size, 52px) * 0.73)",
           "letter-spacing": "-0.037em",
           "line-height": "1",
         }}
@@ -117,4 +125,13 @@ export function LogoLockup(props: {
       </span>
     </span>
   );
+}
+
+/**
+ * The lockup at the size every top bar uses: 26px on a phone, 34px from md
+ * up. The landing nav and the app shell both render this, so going from `/`
+ * to the dashboard does not resize the logo.
+ */
+export function HeaderLogo() {
+  return <LogoLockup class="[--logo-size:26px] md:[--logo-size:34px]" />;
 }

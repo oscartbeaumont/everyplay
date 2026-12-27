@@ -5,7 +5,7 @@ import { api } from "~/client/api";
 import { useSession } from "~/client/session";
 import { AccountMenu } from "~/components/AccountMenu";
 import { enabledServices } from "~/lib/landing";
-import { LogoLockup } from "~/ui/Logo";
+import { HeaderLogo } from "~/ui/Logo";
 
 import { ArrowRightIcon } from "./Icons";
 import { LandingSignInAction } from "./LandingSignInAction";
@@ -51,13 +51,19 @@ export function LandingNav() {
   });
 
   return (
-    <header class="relative z-10 pt-[var(--safe-top)]">
-      {/* The logo and the account slot wrap onto a second row instead of
+    // The same bar as the app shell (sticky, 56px on a phone and 72px from md
+    // up, paper with a blur), so going from `/` to the dashboard leaves the
+    // logo and the avatar exactly where they were. The landing opens on the
+    // hero, so its hairline only fades in once the page scrolls (motion.css).
+    <header class="landing-chrome sticky top-0 z-40 bg-paper/95 pt-[var(--safe-top)] backdrop-blur-sm">
+      {/* 55px plus the 1px hairline is the app shell's 56px phone bar; from
+          md up both are 72px plus the hairline.
+          The logo and the account slot wrap onto a second row instead of
           overflowing: at 320px, or with enlarged text, the signed-in slot is
           wider than what is left beside the wordmark. */}
-      <div class="mx-auto flex min-h-[60px] w-full max-w-[1440px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-page py-3 md:h-[72px] md:flex-nowrap md:py-0">
+      <div class="mx-auto flex min-h-[55px] w-full max-w-[1440px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-page py-1 md:min-h-[72px] md:flex-nowrap md:py-0">
         <a href="/" aria-label="Everyplay home" class="touch-target inline-flex shrink-0 items-center no-underline">
-          <LogoLockup size={28} class="max-md:gap-2" />
+          <HeaderLogo />
         </a>
 
         <div
@@ -71,8 +77,7 @@ export function LandingNav() {
                 enabled={enabled()}
                 class="no-underline inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-control bg-ink px-3.5 text-small font-semibold text-white transition-colors duration-[var(--dur-hover)] hover:bg-ink/90 md:h-10 md:px-4"
               >
-                <span class="max-md:hidden">Sign in</span>
-                <span class="md:hidden">Sign in</span>
+                Sign in
                 <ArrowRightIcon class="size-4 md:hidden" />
               </LandingSignInAction>
             }

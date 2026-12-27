@@ -485,10 +485,19 @@ html {
   scrollbar-gutter: stable;
 }
 
-/* Only the app shell has chrome that can cover a focused control. Keep an
-   anchor, or a control focused by Tab, clear of the sticky top bar and the
-   fixed phone tab bar (WCAG 2.4.11). Public pages and the landing have no
-   sticky chrome, so their anchor jumps stay in place. */
+/* Keep an anchor, or a control focused by Tab, clear of the sticky top bars
+   and the fixed phone tab bar (WCAG 2.4.11). Public pages have no sticky
+   chrome, so their anchor jumps stay in place. */
+html:has(.landing-chrome) {
+  scroll-padding-top: calc(3.5rem + var(--safe-top));
+}
+
+@media (width >= 48rem) {
+  html:has(.landing-chrome) {
+    scroll-padding-top: calc(72px + var(--safe-top));
+  }
+}
+
 html:has(.app-chrome-mobile) {
   scroll-padding-top: calc(3.5rem + var(--safe-top));
   scroll-padding-bottom: calc(60px + var(--safe-bottom) + 8px);

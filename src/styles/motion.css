@@ -79,6 +79,27 @@ html[data-page-enter] .page-enter > * {
   }
 }
 
+/* The landing's sticky bar sits on the hero with no edge, then draws the same
+   hairline as the app shell once the page has scrolled 24px. Without
+   scroll timelines it keeps no edge; the blurred paper still separates it. */
+.landing-chrome {
+  border-bottom: 1px solid transparent;
+}
+
+@supports (animation-timeline: scroll()) {
+  .landing-chrome {
+    animation: chrome-edge linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 24px;
+  }
+}
+
+@keyframes chrome-edge {
+  to {
+    border-bottom-color: var(--color-line);
+  }
+}
+
 @keyframes reveal {
   from {
     opacity: 0;
