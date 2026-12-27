@@ -102,14 +102,9 @@ jobs:
           name: worker-build
           path: .cloudflare/output/v1
 
-      # `cloudflare.config.ts` is the source of truth for the Worker's
-      # configuration, so `--force` lets it win over dashboard edits. Without
-      # it, any dashboard change (even updating or deleting a secret) makes
-      # `cf` refuse the upload in CI. Secret values are not part of the
-      # configuration and carry over to the new version.
       - name: Deploy to Cloudflare Workers
         id: deploy
-        run: pnpm exec cf deploy --prebuilt --mode production --force --message "Deploy ${GITHUB_SHA:0:12}"
+        run: pnpm exec cf deploy --prebuilt --mode production --message "Deploy ${GITHUB_SHA:0:12}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
