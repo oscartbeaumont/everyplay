@@ -459,7 +459,7 @@ The client gets the snapshot through `GET /api/config` (and SSR) as `{ services:
 
 **Local development and tests:** `SERVICE_OVERRIDE` (JSON text var, dev only) can turn any service on or off for a local run; production never has that binding. Tests inject a `ServiceAvailability` layer.
 
-**YouTube API data retention:** stored YouTube API data is deleted within 30 days. The match cache expires YouTube rows after 30 days; every finished job row and its JobHub are deleted 29 days after creation; R2 transfer snapshots expire after 15 days.
+**YouTube API data retention:** stored YouTube API data is deleted within 30 days. YouTube match-cache rows expire after 30 days and are swept nightly; every job row and its JobHub are deleted 29 days after creation; R2 transfer snapshots expire after 15 days.
 
 ## 10. Security
 
