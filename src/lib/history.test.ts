@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { HistoryPrecision, ServiceId, SessionIdentity } from "~/api";
 
-import { historyEnableTarget } from "./history";
+import { hasHistorySupport, historyEnableTarget } from "./history";
 
 const identity = (patch: Partial<SessionIdentity> = {}): SessionIdentity => ({
   id: "identity-1",
@@ -26,6 +26,20 @@ const precision =
   (overrides: Partial<Record<ServiceId, HistoryPrecision>> = {}) =>
   (service: ServiceId): HistoryPrecision =>
     overrides[service] ?? "exact";
+
+describe("hasHistorySupport", () => {
+  it("counts a live API or a file export as history support", () => {
+    expect(
+      hasHistorySupport({ api: "exact", fileImport: false }),
+    ).toBe(true);
+    expect(
+      hasHistorySupport({ api: "none", fileImport: true }),
+    ).toBe(true);
+    expect(
+      hasHistorySupport({ api: "none", fileImport: false }),
+    ).toBe(false);
+  });
+});
 
 describe("historyEnableTarget", () => {
   it("has nothing to enable without a connection", () => {

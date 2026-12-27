@@ -461,9 +461,34 @@ describe("PATCH /api/connections/:id", () => {
     expect(built.enqueue).toHaveBeenCalledWith(["identity-1"]);
   });
 
-  it("refuses to switch on a service with no history API", async () => {
+  it("switches on YouTube Music history for Takeout imports without queueing a live sync", async () => {
     built = handlerFor({
       found: identity({ service: "youtube-music", historySync: "off" }),
+    });
+
+    const response = await built.request("/api/connections/identity-1", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ historySync: "on" }),
+    });
+
+    expect(response.status).toBe(200);
+    const body: Connection = await response.json();
+
+    expect(body.identity.historySync).toBe("on");
+    expect(built.setHistorySync).toHaveBeenCalledWith(
+      "identity-1",
+      "on",
+      expect.any(Number),
+      expect.any(Number),
+    );
+    // YouTube Music has no live history API, so there is nothing to enqueue.
+    expect(built.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("refuses to switch on a service with no history at all", async () => {
+    built = handlerFor({
+      found: identity({ service: "soundcloud", historySync: "off" }),
     });
 
     const response = await built.request("/api/connections/identity-1", {

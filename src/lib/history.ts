@@ -1,4 +1,17 @@
-import type { HistoryPrecision, ServiceId, SessionIdentity } from "~/api";
+import type {
+  Capabilities,
+  HistoryPrecision,
+  ServiceId,
+  SessionIdentity,
+} from "~/api";
+
+/**
+ * Whether a service has any history Everyplay can keep for it: a live API
+ * source, a file export (YouTube Music's Takeout), or both.
+ */
+export const hasHistorySupport = (
+  history: Pick<Capabilities["history"], "api" | "fileImport">,
+): boolean => history.api !== "none" || history.fileImport;
 
 /**
  * The connection the overview may turn history on for.

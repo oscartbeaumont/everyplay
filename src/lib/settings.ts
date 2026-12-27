@@ -122,7 +122,11 @@ export function historySyncCopy(
   >,
   state: ConnectionState,
   service: string,
-  capability: { readonly canSync: boolean; readonly canWrite: boolean },
+  capability: {
+    readonly canSync: boolean;
+    readonly canImport?: boolean;
+    readonly canWrite: boolean;
+  },
   now: number,
 ): string {
   if (state === "offline") {
@@ -140,6 +144,12 @@ export function historySyncCopy(
   }
 
   if (!capability.canSync) {
+    if (capability.canImport === true) {
+      return identity.historySync === "on"
+        ? "History sync on — add plays with a Takeout import from Library."
+        : "History sync off — import Takeout history from Library.";
+    }
+
     return capability.canWrite
       ? "History sync off — this service writes playlists only."
       : "History sync off — this service has no listening history.";

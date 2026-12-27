@@ -230,7 +230,12 @@ function SignedInOverview() {
 
     return (
       current.status === "signed-in" &&
-      current.data.identities.some((identity) => identity.historySync === "on")
+      current.data.identities.some(
+        (identity) =>
+          identity.historySync === "on" &&
+          (current.data.flags.services[identity.service]?.capabilities.history
+            .api ?? "none") !== "none",
+      )
     );
   };
 

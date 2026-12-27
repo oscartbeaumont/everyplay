@@ -149,10 +149,20 @@ describe("historySyncCopy", () => {
         identity({ historySync: "off" }),
         "connected",
         "YouTube Music",
-        { canSync: false, canWrite: true },
+        { canSync: false, canImport: true, canWrite: true },
         now,
       ),
-    ).toBe("History sync off — this service writes playlists only.");
+    ).toBe("History sync off — import Takeout history from Library.");
+
+    expect(
+      historySyncCopy(
+        identity(),
+        "connected",
+        "YouTube Music",
+        { canSync: false, canImport: true, canWrite: true },
+        now,
+      ),
+    ).toBe("History sync on — add plays with a Takeout import from Library.");
 
     expect(
       historySyncCopy(

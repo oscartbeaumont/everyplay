@@ -89,8 +89,10 @@ function ConnectionCard(
   const capabilities = () => flags()?.[service()]?.capabilities;
   const enabled = () => flags()?.[service()]?.enabled === true;
   const state = () => connectionState(props.connection.identity, enabled());
-  const canSync = () =>
+  const canLiveSync = () =>
     (capabilities()?.history.api ?? "none") !== "none";
+  const canImport = () => capabilities()?.history.fileImport === true;
+  const canSync = () => canLiveSync() || canImport();
   const needsScopes = () =>
     (capabilities()?.library.playlists ?? "none") !== "none" &&
     missingWriteScopes(service(), props.connection.identity.scopes).length > 0;
@@ -133,8 +135,10 @@ function ConnectionCard(
   };
 
   const identity = () => props.connection.identity;
-  // A service with no history API cannot be switched on. If a connection was
-  // left on before that capability changed, it can still be switched off.
+  // A service with no history source at all cannot be switched on. YouTube
+  // Music has no live API but does support Takeout imports, so its switch can
+  // still be enabled. If a connection was left on before its capability
+  // changed, it can always be switched off.
   const canToggleSync = () =>
     state() === "connected" &&
     (canSync() || identity().historySync !== "off");
@@ -174,7 +178,8 @@ function ConnectionCard(
                 state(),
                 label(),
                 {
-                  canSync: canSync(),
+                  canSync: canLiveSync(),
+                  canImport: canImport(),
                   canWrite:
                     (capabilities()?.library.playlists ?? "none") !== "none",
                 },
@@ -193,13 +198,25 @@ function ConnectionCard(
                 Allow playlist access
               </a>
             </Show>
+            <Show
+              when={
+                !canLiveSync() && canImport() && state() !== "offline"
+              }
+            >
+              <a
+                class="no-underline font-semibold text-cobalt hover:underline"
+                href="/library"
+              >
+                Import history
+              </a>
+            </Show>
             {/* A minimum width of zero lets the buttons wrap onto their own
                 lines at large text instead of forcing the row wider than the
                 card. */}
             <div class="ml-auto flex min-w-0 flex-wrap items-center gap-2">
               <Show
                 when={
-                  canSync() &&
+                  canLiveSync() &&
                   identity().historySync === "paused" &&
                   state() !== "needs-reconnect"
                 }

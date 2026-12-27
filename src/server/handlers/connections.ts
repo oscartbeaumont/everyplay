@@ -11,6 +11,7 @@ import {
   type DisconnectResult,
   type RefreshResult,
 } from "~/api";
+import { hasHistorySupport } from "~/lib/history";
 
 import { identityView } from "../api";
 import { Identities, type Identity } from "../db/identities";
@@ -19,6 +20,7 @@ import {
   createRateLimiter,
   type RateLimiter,
 } from "../rateLimit";
+import { capabilitiesOf } from "../services/capabilities";
 import { isServiceId } from "../services/model";
 import { isSyncableService, manualRefreshIntervalMs } from "../sync/policy";
 import { SyncQueue } from "../sync/scheduler";
@@ -175,13 +177,18 @@ export const ConnectionsGroupLive = <R = never>(
 
           if (identity === null) return yield* new HttpApiError.NotFound({});
 
-          // Turning history on for a connection that cannot read it (a dead
-          // credential, a service with no history) would show a switch that
-          // never does anything; the UI disables it, and the server refuses it.
+          // Turning history on for a connection that cannot keep history at
+          // all (a dead credential, SoundCloud) would show a switch that never
+          // does anything; the UI disables it, and the server refuses it.
+          // YouTube Music has no live history API but does support Takeout
+          // history imports, so its switch is allowed.
+          const hasHistory =
+            isServiceId(identity.service) &&
+            hasHistorySupport(capabilitiesOf(identity.service).history);
+
           if (
             payload.historySync === "on" &&
-            (identity.status !== "active" ||
-              !isSyncableService(identity.service))
+            (identity.status !== "active" || !hasHistory)
           ) {
             return yield* new HttpApiError.Conflict({});
           }
@@ -200,8 +207,13 @@ export const ConnectionsGroupLive = <R = never>(
           // its spread) after someone opts in: the open Overview poll is what
           // records the first plays. Only a real transition queues, so a
           // repeated "on" write stays idempotent. A queue failure must not
-          // undo the saved setting; the cron remains the fallback.
-          if (payload.historySync === "on" && identity.historySync !== "on") {
+          // undo the saved setting; the cron remains the fallback. A
+          // file-import-only service has nothing for the sync worker to fetch.
+          if (
+            payload.historySync === "on" &&
+            identity.historySync !== "on" &&
+            isSyncableService(identity.service)
+          ) {
             const queue = yield* SyncQueue;
 
             yield* queue.enqueue([identity.id]).pipe(

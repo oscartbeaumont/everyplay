@@ -452,7 +452,12 @@ export default function TopMusicPage() {
     const state = session.state();
     const historyOn =
       state.status === "signed-in" &&
-      state.data.identities.some((identity) => identity.historySync === "on");
+      state.data.identities.some(
+        (identity) =>
+          identity.historySync === "on" &&
+          (state.data.flags.services[identity.service]?.capabilities.history
+            .api ?? "none") !== "none",
+      );
 
     if (historyOn) return "history";
 
