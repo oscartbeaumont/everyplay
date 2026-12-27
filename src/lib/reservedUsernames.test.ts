@@ -26,8 +26,11 @@ describe("reservedUsernames", () => {
     );
 
     for (const segment of segments) {
+      if (!/^[a-z0-9._]+$/.test(segment)) continue;
+
       expect(isReservedUsername(segment)).toBe(true);
     }
+    expect(isReservedUsername("waitlist")).toBe(true);
   });
 
   it("reserves the documented system, staff and service names", () => {

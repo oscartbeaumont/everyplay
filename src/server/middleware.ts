@@ -27,6 +27,7 @@ import { createMiddleware, type PublicProfilePage } from "./middleware-core";
 import { createOgHandler } from "./og/handler";
 import { isPostHogPath, proxyPostHog } from "./posthog";
 import { createSitemapHandler, sitemapProfileLimit } from "./sitemap";
+import { createWaitlistHandler } from "./waitlist";
 import {
   parsePublicProfilePath,
   ProfileService,
@@ -178,6 +179,7 @@ const isDevelopment = env.FLAGS_OVERRIDE !== undefined;
 export default createMiddleware(
   {
     handleJobLive,
+    handleWaitlist: createWaitlistHandler({ db: env.DB }),
     handleBackupRoute: async (request) =>
       (await backupRoutes.upload(request)) ?? (await backupRoutes.download(request)),
     handleHistoryExport: historyExports.handle,

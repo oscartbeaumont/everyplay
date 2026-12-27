@@ -7,16 +7,17 @@ import {
   serviceNames,
   servicesSummary,
 } from "~/lib/landing";
+import { waitlistPathFor } from "~/lib/waitlist";
 import { ServiceIcon } from "~/ui/ServiceIcon";
 
-function Status(props: { enabled: boolean }) {
+function Status(props: { enabled: boolean; label: string }) {
   return (
     <span
       class={`ml-auto inline-flex shrink-0 items-center rounded-pill px-1.5 py-0.5 text-[0.6875rem] font-medium ${
         props.enabled ? "bg-up-bg text-up" : "bg-prev text-mute"
       }`}
     >
-      {props.enabled ? "Available" : "Planned"}
+      {props.label}
     </span>
   );
 }
@@ -24,6 +25,9 @@ function Status(props: { enabled: boolean }) {
 function Pill(props: { id: ServiceId; enabled: boolean }) {
   const name = () => serviceNames[props.id];
   const description = () => serviceDescriptions[props.id];
+  const waitlist = () => waitlistPathFor(props.id);
+  const status = () =>
+    props.enabled ? "Available" : waitlist() !== null ? "Waitlist" : "Planned";
   const body = (
     <>
       <ServiceIcon
@@ -35,22 +39,35 @@ function Pill(props: { id: ServiceId; enabled: boolean }) {
         <span class="block text-[0.875rem] font-semibold md:inline">{name()}</span>
         <span class="block text-small text-mute md:hidden">{description()}</span>
       </span>
-      <Status enabled={props.enabled} />
+      <Status enabled={props.enabled} label={status()} />
     </>
   );
 
-  // A planned service is not a dead link: it names what is coming without
-  // pretending the visitor can press it.
+  // A planned service with a waitlist links to its page; one being built
+  // directly (YouTube Music) stays informational rather than a dead link.
   return (
     <Show
       when={props.enabled}
       fallback={
-        <div
-          aria-label={`${name()}, planned`}
-          class="flex min-h-14 items-center gap-3 px-4 py-3 md:min-h-0 md:gap-2.5 md:rounded-control md:border md:border-line/70 md:px-3 md:py-2.5"
+        <Show
+          when={waitlist() !== null}
+          fallback={
+            <div
+              aria-label={`${name()}, planned`}
+              class="flex min-h-14 items-center gap-3 px-4 py-3 md:min-h-0 md:gap-2.5 md:rounded-control md:border md:border-line/70 md:px-3 md:py-2.5"
+            >
+              {body}
+            </div>
+          }
         >
-          {body}
-        </div>
+          <a
+            href={waitlist() ?? ""}
+            aria-label={`${name()}, join the waitlist`}
+            class="no-underline flex min-h-14 items-center gap-3 px-4 py-3 text-ink transition-colors duration-[var(--dur-hover)] hover:bg-prev/40 md:min-h-0 md:gap-2.5 md:rounded-control md:border md:border-line/70 md:px-3 md:py-2.5 md:hover:border-mute/40"
+          >
+            {body}
+          </a>
+        </Show>
       }
     >
       <a

@@ -57,6 +57,12 @@ export default function PrivacyPage() {
             backup, and the backup archives you ask us to generate.
           </p>
           <p>
+            <strong>Waitlist signups.</strong> If you join the waitlist for an
+            upcoming service, we store the email address you enter and whether
+            you offered to test that service. We only use it to contact you
+            about that service.
+          </p>
+          <p>
             <strong>Usage and error data.</strong> Pages viewed, actions taken
             in the app, error reports, and basic device and browser information.
             See <a class={legalLink} href="#cookies-and-local-storage">Cookies and local storage</a>.
@@ -86,6 +92,9 @@ export default function PrivacyPage() {
             <li>
               contact you about your account, and send optional product emails
               if you leave that setting on;
+            </li>
+            <li>
+              email you about a service whose waitlist you joined;
             </li>
             <li>understand how the app is used and fix problems.</li>
           </ul>

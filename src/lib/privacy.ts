@@ -26,4 +26,8 @@ export const retentionRows: readonly RetentionRow[] = [
     what: "Deleted accounts",
     keptFor: "Removed within 24 hours",
   },
+  {
+    what: "Waitlist signups",
+    keptFor: "Until that service launches or you ask us to remove them",
+  },
 ];

@@ -81,10 +81,14 @@ const blockedNames = [
   "youtubemusic",
 ] as const;
 
-/** The first segment of every route the app serves; "/" has none. */
-const routeSegments = appPaths.flatMap((path) =>
-  path.split("/").filter((segment) => segment.length > 0),
-);
+/**
+ * Every static route segment the app serves. Segments containing characters a
+ * username cannot use (such as the hyphen in `apple-music`) are skipped: they
+ * are already impossible to claim.
+ */
+const routeSegments = appPaths
+  .flatMap((path) => path.split("/").filter((segment) => segment.length > 0))
+  .filter((segment) => /^[a-z0-9._]+$/.test(segment));
 
 /**
  * Every reserved name, deduplicated and sorted. `isReservedUsername` reads the

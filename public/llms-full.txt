@@ -11,6 +11,7 @@
 
 - `/` — Landing page. What Everyplay does, how it works, the services it supports, privacy, and a visible FAQ.
 - `/signin` — Sign in with Spotify. Also the start of a new account.
+- `/waitlist/apple-music`, `/waitlist/soundcloud`, `/waitlist/lastfm` — Waitlists for upcoming services, with the developer-account and tester requirements.
 - `/privacy` — Privacy policy: what is collected, where it lives, how long it is kept and how to delete it.
 - `/security` — Security policy: sessions, encrypted tokens, OAuth state, storage and vulnerability reporting.
 - `/terms` — Terms of service.

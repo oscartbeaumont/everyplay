@@ -71,6 +71,11 @@ export interface MiddlewareRoutes {
   /** `/api/auth/*`: the generic OAuth start and callback routes (T11). */
   authHandler(request: Request): Promise<Response>;
   /**
+   * `POST /api/waitlist`: public waitlist signups for upcoming services.
+   * Optional so a test middleware without the route still serves pages.
+   */
+  handleWaitlist?(request: Request): Promise<Response | null>;
+  /**
    * The Apple Music bridge (T15): `/api/apple/developer-token` and
    * `/api/connections/apple-music/music-token`. Raw handlers like the OAuth
    * routes, because the MusicKit step is a browser flow with its own statuses.
@@ -482,6 +487,16 @@ export function createMiddleware(routes: MiddlewareRoutes) {
     }
 
     if (pathname.startsWith("/api/")) {
+      const waitlist = (await routes.handleWaitlist?.(request)) ?? null;
+
+      if (waitlist !== null) {
+        if (!waitlist.headers.has("cache-control")) {
+          setHeader(waitlist, "Cache-Control", "no-store");
+        }
+
+        return withSecurityHeaders(waitlist);
+      }
+
       const backup = (await routes.handleBackupRoute?.(request)) ?? null;
 
       if (backup !== null) {

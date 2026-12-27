@@ -5,6 +5,9 @@
 - Website: https://everyplay.otbeaumont.me
 - Sign in: https://everyplay.otbeaumont.me/signin
 - Source code: https://github.com/oscartbeaumont/spotistats
+- Apple Music waitlist: https://everyplay.otbeaumont.me/waitlist/apple-music
+- SoundCloud waitlist: https://everyplay.otbeaumont.me/waitlist/soundcloud
+- Last.fm waitlist: https://everyplay.otbeaumont.me/waitlist/lastfm
 - Privacy policy: https://everyplay.otbeaumont.me/privacy
 - Security: https://everyplay.otbeaumont.me/security
 - Terms: https://everyplay.otbeaumont.me/terms
@@ -23,7 +26,7 @@
 
 ## What is not available yet
 
-- Apple Music, YouTube Music, Last.fm and SoundCloud connections. Spotify is the only live service.
+- Apple Music, YouTube Music, Last.fm and SoundCloud connections. Spotify is the only live service. Apple Music, Last.fm and SoundCloud each have a waitlist page that explains what the integration still needs.
 - Playlist and library transfer between services. The matching and review flow is in development.
 - Public profiles. The feature ships behind a flag, is off by default in production, and no account has a public page today.
 

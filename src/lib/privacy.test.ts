@@ -12,6 +12,10 @@ describe("retentionRows", () => {
         keptFor: "Kept unless you choose to delete them",
       },
       { what: "Deleted accounts", keptFor: "Removed within 24 hours" },
+      {
+        what: "Waitlist signups",
+        keptFor: "Until that service launches or you ask us to remove them",
+      },
     ]);
   });
 

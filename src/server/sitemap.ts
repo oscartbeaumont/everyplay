@@ -16,6 +16,9 @@ export const sitemapCacheControl =
 export const staticSitemapPaths = [
   "/",
   "/signin",
+  "/waitlist/apple-music",
+  "/waitlist/soundcloud",
+  "/waitlist/lastfm",
   "/privacy",
   "/security",
   "/terms",
@@ -25,7 +28,7 @@ export const staticSitemapPaths = [
  * The date the static pages last changed. Bump it when their copy changes;
  * a profile carries its own \`updatedAt\` instead.
  */
-export const staticSitemapLastModified = "2026-12-09";
+export const staticSitemapLastModified = "2026-12-27";
 
 /** A single sitemap stays well under the 50,000-URL protocol limit. */
 export const sitemapProfileLimit = 5_000;

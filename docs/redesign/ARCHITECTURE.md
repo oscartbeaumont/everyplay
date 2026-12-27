@@ -440,16 +440,13 @@ Events: `{ type: 'phase', phase }`, `{ type: 'progress', done, total, label }`, 
 
 | Key | Default | Controls |
 |---|---|---|
-| `service-apple-music` | `false` | Sign-in/connect, sync, transfers to and from Apple Music |
-| `service-youtube-music` | `false` | Same for YouTube |
-| `service-lastfm` | `false` | Same for Last.fm |
-| `service-soundcloud` | `false` | Same for SoundCloud |
+| `service-youtube-music` | `false` | Sign-in/connect, sync, transfers to and from YouTube Music |
 
-Spotify, file imports, public profiles and transfers are launched, so they have no flag: `FLAGGED_SERVICE_IDS` lists only the services still behind one, and a service leaves that list as it launches.
+YouTube Music is the only service still behind a flag. Spotify is live, and Apple Music, Last.fm and SoundCloud are hardcoded disabled in `FIXED_SERVICE_ENABLED` while they sit on the waitlist. `FLAGS_OVERRIDE` can still force any service for local development and tests, but production never has that binding.
 
 A disabled service:
 - is hidden from sign-in and connect,
-- shows as *Planned* on the landing page,
+- shows as *Waitlist* on the landing page when it has a waitlist page, linking to it, or *Planned* otherwise,
 - 404s its auth routes,
 - is skipped by cron (sync paused, nothing deleted),
 - can't be a transfer source or target, even when an older connection to it still exists.

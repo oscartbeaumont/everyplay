@@ -31,6 +31,8 @@ const MergeAccountsPage = lazy(() => import("./pages/MergeAccounts"));
 
 const RewindPage = lazy(() => import("./pages/Rewind"));
 
+const WaitlistPage = lazy(() => import("./pages/Waitlist"));
+
 const TermsPage = lazy(() => import("./pages/Terms"));
 
 const PublicProfilePage = lazy(() => import("./pages/PublicProfile"));
@@ -65,6 +67,9 @@ const pages: Record<AppPath, Component> = {
   "/settings/connections/merge": MergeAccountsPage,
   "/settings/data": SettingsPage,
   "/rewind": RewindPage,
+  "/waitlist/apple-music": WaitlistPage,
+  "/waitlist/soundcloud": WaitlistPage,
+  "/waitlist/lastfm": WaitlistPage,
   "/terms": TermsPage,
   "/privacy": PrivacyPage,
   "/security": SecurityPage,

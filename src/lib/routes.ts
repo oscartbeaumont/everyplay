@@ -23,6 +23,9 @@ export const appPaths = [
   "/settings/connections/merge",
   "/settings/data",
   "/rewind",
+  "/waitlist/apple-music",
+  "/waitlist/soundcloud",
+  "/waitlist/lastfm",
   "/terms",
   "/privacy",
   "/security",
@@ -142,7 +145,17 @@ export function redirectFor(path: string): string | null {
  * whenever there is a session.
  */
 const publicPathSet = new Set(
-  ["/", "/overview", "/signin", "/terms", "/privacy", "/security"].map(routeKey),
+  [
+    "/",
+    "/overview",
+    "/signin",
+    "/waitlist/apple-music",
+    "/waitlist/soundcloud",
+    "/waitlist/lastfm",
+    "/terms",
+    "/privacy",
+    "/security",
+  ].map(routeKey),
 );
 
 export function isPublicPath(path: string): boolean {
@@ -189,6 +202,7 @@ export type RoutePage =
   | "settings"
   | "profile"
   | "rewind"
+  | "waitlist"
   | "legal"
   | "not-found";
 
@@ -222,6 +236,10 @@ export function pageNameFor(path: string): RoutePage {
       return "profile";
     case "/rewind":
       return "rewind";
+    case "/waitlist/apple-music":
+    case "/waitlist/soundcloud":
+    case "/waitlist/lastfm":
+      return "waitlist";
     case "/terms":
     case "/privacy":
     case "/security":

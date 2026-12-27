@@ -73,6 +73,9 @@ describe("access", () => {
       "/terms",
       "/privacy",
       "/security",
+      "/waitlist/apple-music",
+      "/waitlist/soundcloud",
+      "/waitlist/lastfm",
       "/@name",
     ]) {
       expect(isPublicPath(path), path).toBe(true);

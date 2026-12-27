@@ -28,6 +28,9 @@ describe("public route helpers", () => {
     expect(isPublicPath("/privacy")).toBe(true);
     expect(isPublicPath("/security")).toBe(true);
     expect(isPublicPath("/terms")).toBe(true);
+    expect(isPublicPath("/waitlist/apple-music")).toBe(true);
+    expect(isPublicPath("/waitlist/soundcloud")).toBe(true);
+    expect(isPublicPath("/waitlist/lastfm")).toBe(true);
     expect(isPublicPath("/@danalopez")).toBe(true);
   });
 
@@ -130,7 +133,16 @@ describe("canonical URL", () => {
 
 
 describe("page metadata", () => {
-  const publicPaths = ["/", "/signin", "/privacy", "/security", "/terms"] as const;
+  const publicPaths = [
+    "/",
+    "/signin",
+    "/privacy",
+    "/security",
+    "/terms",
+    "/waitlist/apple-music",
+    "/waitlist/soundcloud",
+    "/waitlist/lastfm",
+  ] as const;
 
   it("gives every public page its own title and description", () => {
     const titles = publicPaths.map((path) => pageSeoFor(path).title);

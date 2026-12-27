@@ -34,7 +34,7 @@ import {
  * These are raw `Request`/`Response` handlers beside the OAuth routes rather
  * than endpoints on the shared `HttpApi`: they carry a browser flow, answer
  * with their own cache headers, and must 404 (not report a validation error)
- * when `service-apple-music` is off. Both routes are signed-in only; the SIWA
+ * when Apple Music is off. Both routes are signed-in only; the SIWA
  * callback creates the session before MusicKit runs, which is what "mid
  * sign-in" means here.
  *
@@ -102,7 +102,7 @@ interface AppleRequestContext {
   readonly now: () => number;
 }
 
-/** Apple's flag, evaluated for this request's account. */
+/** Whether Apple Music is enabled for this request's account. */
 const appleEnabled = (
   source: FlagsSource,
   accountId: string,
@@ -110,7 +110,7 @@ const appleEnabled = (
   Effect.gen(function* () {
     const flags = yield* Flags;
 
-    return yield* flags.isEnabled("service-apple-music");
+    return yield* flags.isServiceEnabled("apple-music");
   }).pipe(Effect.provide(Flags.layer(source, accountId)));
 
 const readMusicToken = (

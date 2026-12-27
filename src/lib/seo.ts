@@ -214,6 +214,21 @@ const pages = new Map<string, Omit<PageMetadata, "path">>([
     "An Everyplay profile",
     "A shared Everyplay listening profile with totals, top artists and top tracks.",
   )],
+  ["/waitlist/apple-music", page(
+    "Apple Music waitlist — Everyplay",
+    "Apple Music support is on Everyplay's waitlist: it needs a funded Apple Developer Program account and someone who uses Apple Music to test it.",
+    [{ name: "Apple Music waitlist", path: "/waitlist/apple-music" }],
+  )],
+  ["/waitlist/soundcloud", page(
+    "SoundCloud waitlist — Everyplay",
+    "SoundCloud support is on Everyplay's waitlist: it needs an approved developer app and someone who uses SoundCloud to test likes, playlists and transfers.",
+    [{ name: "SoundCloud waitlist", path: "/waitlist/soundcloud" }],
+  )],
+  ["/waitlist/lastfm", page(
+    "Last.fm waitlist — Everyplay",
+    "Last.fm history imports are on Everyplay's waitlist: it needs an API account and someone who scrobbles to Last.fm to test imports and sync.",
+    [{ name: "Last.fm waitlist", path: "/waitlist/lastfm" }],
+  )],
 ]);
 
 const notFound: Omit<PageMetadata, "path"> = {
@@ -279,7 +294,16 @@ export const canonicalUrl = (path: string, search = ""): string =>
  * it is not part of this set.
  */
 const contentPathSet = new Set(
-  ["/privacy", "/security", "/terms", "/rewind", "/@:username"].map(routeKey),
+  [
+    "/privacy",
+    "/security",
+    "/terms",
+    "/rewind",
+    "/@:username",
+    "/waitlist/apple-music",
+    "/waitlist/soundcloud",
+    "/waitlist/lastfm",
+  ].map(routeKey),
 );
 
 export const isContentPath = (path: string): boolean => {

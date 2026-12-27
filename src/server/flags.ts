@@ -14,14 +14,15 @@ import { capabilitiesOf } from "./services/capabilities";
  */
 
 /**
- * The music services still behind a flag. Spotify is launched and has no flag;
- * each remaining service leaves this list when it launches.
+ * The music services still behind a Flagship flag.
+ *
+ * YouTube Music is the only one: it is being finished directly and will lose
+ * this flag once its app is verified. Everything else is fixed by constants
+ * below so Flagship never has to be updated to keep the waitlisted services
+ * dark.
  */
 export const FLAGGED_SERVICE_IDS = [
-  "apple-music",
   "youtube-music",
-  "lastfm",
-  "soundcloud",
 ] as const satisfies readonly ServiceId[];
 
 export type FlaggedServiceId = (typeof FLAGGED_SERVICE_IDS)[number];
@@ -33,16 +34,33 @@ export const serviceFlagKey = (
 
 export type ServiceFlagKey = ReturnType<typeof serviceFlagKey>;
 
+/**
+ * Services whose availability is a code constant rather than a feature flag.
+ *
+ * Spotify is live. Apple Music, Last.fm and SoundCloud are hardcoded disabled
+ * while they sit on the waitlist; flip a value here when one is ready to ship
+ * instead of creating a Flagship flag for it.
+ */
+export const FIXED_SERVICE_ENABLED = {
+  spotify: true,
+  "apple-music": false,
+  lastfm: false,
+  soundcloud: false,
+} as const satisfies Record<Exclude<ServiceId, FlaggedServiceId>, boolean>;
+
 /** Every music service, in the order the contract lists them. */
 export const SERVICE_IDS = ServiceId.literals;
+
+/** The override key for any service, including fixed ones in development. */
+type ServiceOverrideKey = `service-${ServiceId}`;
+
+const serviceOverrideKey = (service: ServiceId): ServiceOverrideKey =>
+  `service-${service}`;
 
 /** Every flag the app evaluates. */
 export type FlagKey = ServiceFlagKey;
 
-/**
- * Whether a service is still behind a flag. Spotify is launched, so it has no
- * flag; a service leaves this list as it launches.
- */
+/** Whether a service is still behind a Flagship flag. */
 const flaggedServiceIds: readonly ServiceId[] = FLAGGED_SERVICE_IDS;
 
 export const isFlaggedService = (id: ServiceId): id is FlaggedServiceId =>
@@ -51,14 +69,10 @@ export const isFlaggedService = (id: ServiceId): id is FlaggedServiceId =>
 /**
  * What each flag is worth when Flagship cannot answer. A missing binding, an
  * evaluation error and a flag that was never created all resolve here, so the
- * Worker still serves a coherent app with Flagship offline. Only Spotify is
- * launched; the other services are dark.
+ * Worker still serves a coherent app with Flagship offline.
  */
 export const FLAG_DEFAULTS = {
-  "service-apple-music": false,
   "service-youtube-music": false,
-  "service-lastfm": false,
-  "service-soundcloud": false,
 } as const satisfies Record<FlagKey, boolean>;
 
 /** Every flag, in the order `snapshot` reports it. */
@@ -81,8 +95,9 @@ export interface FlagsService {
   /** Whether `key` is on for this request's targeting key. */
   readonly isEnabled: (key: FlagKey) => Effect.Effect<boolean>;
   /**
-   * Whether a service may be used. A launched service has no flag and is
-   * always on; a flagged one asks Flagship.
+   * Whether a service may be used. YouTube Music asks Flagship; the others
+   * read their fixed constant (with the development override able to force
+   * one for local testing).
    */
   readonly isServiceEnabled: (id: ServiceId) => Effect.Effect<boolean>;
   /** Every flag, for `GET /api/config` and server rendering. */
@@ -112,7 +127,9 @@ const isJsonObject = (
  * switch a working service off. Invalid JSON ignores the whole override and
  * falls back to Flagship, which is what an unset override does.
  */
-const readOverride = (raw: string | undefined): ReadonlyMap<FlagKey, boolean> => {
+const readOverride = (
+  raw: string | undefined,
+): ReadonlyMap<ServiceOverrideKey, boolean> => {
   if (!raw) return new Map();
 
   let parsed: unknown;
@@ -126,10 +143,13 @@ const readOverride = (raw: string | undefined): ReadonlyMap<FlagKey, boolean> =>
   if (!isJsonObject(parsed)) return new Map();
 
   return new Map(
-    FLAG_KEYS.flatMap((key) => {
+    SERVICE_IDS.flatMap((service) => {
+      const key = serviceOverrideKey(service);
       const value = parsed[key];
 
-      return typeof value === "boolean" ? [[key, value] as const] : [];
+      return typeof value === "boolean"
+        ? [[key, value] as const]
+        : [];
     }),
   );
 };
@@ -190,7 +210,9 @@ const make = (source: FlagsSource, targetingKey: string) =>
     const isServiceEnabled = (id: ServiceId): Effect.Effect<boolean> =>
       isFlaggedService(id)
         ? isEnabled(serviceFlagKey(id))
-        : Effect.succeed(true);
+        : Effect.succeed(
+            overrides.get(serviceOverrideKey(id)) ?? FIXED_SERVICE_ENABLED[id],
+          );
 
     const snapshot = (): Effect.Effect<Config> =>
       Effect.gen(function* () {

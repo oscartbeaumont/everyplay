@@ -11,6 +11,7 @@ import { Accounts, type Account } from "./db/accounts";
 import { Identities } from "./db/identities";
 import type { Session as SessionRow } from "./db/sessions";
 import {
+  FIXED_SERVICE_ENABLED,
   FLAG_DEFAULTS,
   FLAG_KEYS,
   FLAGGED_SERVICE_IDS,
@@ -93,7 +94,9 @@ const defaults = {
   services: SERVICE_IDS.reduce<Record<string, Config["services"][ServiceId]>>(
     (services, id) => {
       services[id] = {
-        enabled: isFlaggedService(id) ? FLAG_DEFAULTS[serviceFlagKey(id)] : true,
+        enabled: isFlaggedService(id)
+          ? FLAG_DEFAULTS[serviceFlagKey(id)]
+          : FIXED_SERVICE_ENABLED[id],
         capabilities: CAPABILITIES[id],
       };
 
@@ -123,6 +126,26 @@ describe("defaults", () => {
     );
     expect(snapshot.services["apple-music"].enabled).toBe(false);
     expect(snapshot.services.lastfm.enabled).toBe(false);
+    expect(snapshot.services.soundcloud.enabled).toBe(false);
+  });
+
+  it("hardcodes the waitlisted services off even when Flagship says on", async () => {
+    const binding = fakeFlagship(() => true);
+
+    const snapshot = await withFlags({ FLAGS: binding }, (flags) =>
+      flags.snapshot(),
+    );
+
+    expect(snapshot.services["apple-music"].enabled).toBe(false);
+    expect(snapshot.services.lastfm.enabled).toBe(false);
+    expect(snapshot.services.soundcloud.enabled).toBe(false);
+    expect(snapshot.services["youtube-music"].enabled).toBe(true);
+    expect(binding.getBooleanValue).toHaveBeenCalledTimes(1);
+    expect(binding.getBooleanValue).toHaveBeenCalledWith(
+      "service-youtube-music",
+      false,
+      expect.anything(),
+    );
   });
 
   it("treats a flag the binding has never seen as its default", async () => {
@@ -146,14 +169,19 @@ describe("Flagship evaluation", () => {
       "account-42",
     );
 
-    expect(snapshot.services.lastfm.enabled).toBe(true);
+    expect(snapshot.services["youtube-music"].enabled).toBe(true);
     expect(binding.getBooleanValue).toHaveBeenCalledWith(
-      "service-lastfm",
+      "service-youtube-music",
       false,
       { targetingKey: "account-42" },
     );
     expect(binding.getBooleanValue).not.toHaveBeenCalledWith(
       "service-spotify",
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(binding.getBooleanValue).not.toHaveBeenCalledWith(
+      "service-apple-music",
       expect.anything(),
       expect.anything(),
     );
@@ -163,11 +191,11 @@ describe("Flagship evaluation", () => {
     const binding = fakeFlagship(() => false);
 
     await withFlags({ FLAGS: binding }, (flags) =>
-      flags.isEnabled("service-lastfm"),
+      flags.isEnabled("service-youtube-music"),
     );
 
     expect(binding.getBooleanValue).toHaveBeenCalledWith(
-      "service-lastfm",
+      "service-youtube-music",
       false,
       { targetingKey: "anonymous" },
     );
@@ -185,7 +213,7 @@ describe("caching", () => {
 
         yield* flags.snapshot();
         yield* flags.snapshot();
-        yield* flags.isEnabled("service-lastfm");
+        yield* flags.isEnabled("service-youtube-music");
       }).pipe(Effect.provide(layer)),
     );
 
@@ -196,10 +224,10 @@ describe("caching", () => {
     const binding = fakeFlagship(() => true);
 
     await withFlags({ FLAGS: binding }, (flags) =>
-      flags.isEnabled("service-lastfm"),
+      flags.isEnabled("service-youtube-music"),
     );
     await withFlags({ FLAGS: binding }, (flags) =>
-      flags.isEnabled("service-lastfm"),
+      flags.isEnabled("service-youtube-music"),
     );
 
     expect(binding.getBooleanValue).toHaveBeenCalledTimes(2);
@@ -224,19 +252,23 @@ describe("FLAGS_OVERRIDE", () => {
       expect.anything(),
       expect.anything(),
     );
-    expect(binding.getBooleanValue).toHaveBeenCalledTimes(
-      FLAG_KEYS.length - 1,
-    );
+    expect(binding.getBooleanValue).toHaveBeenCalledTimes(FLAG_KEYS.length);
   });
 
   it("still wins when the binding is missing", async () => {
     const snapshot = await withFlags(
-      { FLAGS_OVERRIDE: JSON.stringify({ "service-lastfm": true }) },
+      {
+        FLAGS_OVERRIDE: JSON.stringify({
+          "service-lastfm": true,
+          "service-youtube-music": true,
+        }),
+      },
       (flags) => flags.snapshot(),
     );
 
     expect(snapshot.services.lastfm.enabled).toBe(true);
     expect(snapshot.services.soundcloud.enabled).toBe(false);
+    expect(snapshot.services["youtube-music"].enabled).toBe(true);
   });
 
   it("ignores entries that are not booleans", async () => {
@@ -398,7 +430,7 @@ describe("GET /api/config", () => {
       await request("/api/config");
 
       expect(binding.getBooleanValue).toHaveBeenCalledWith(
-        "service-lastfm",
+        "service-youtube-music",
         false,
         { targetingKey: account.id },
       );
@@ -415,7 +447,7 @@ describe("GET /api/config", () => {
       await request("/api/config");
 
       expect(binding.getBooleanValue).toHaveBeenCalledWith(
-        "service-lastfm",
+        "service-youtube-music",
         false,
         { targetingKey: "anonymous" },
       );
