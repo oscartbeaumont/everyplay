@@ -31,8 +31,9 @@ export interface RankingQuery {
 
 /**
  * Why a ranking could not be read. `not-connected` is a client mistake (the
- * page only offers connected services), while `unsupported` means the build
- * has no implementation or the service has no rankings.
+ * page only offers connected services), `unsupported` means the build has no
+ * implementation or the service has no rankings, and `reauth-required` means
+ * the connection's authorization is gone and only a new sign-in brings it back.
  */
 export class RankingUnavailable extends Schema.TaggedError<
   RankingUnavailable,
@@ -41,7 +42,7 @@ export class RankingUnavailable extends Schema.TaggedError<
   "RankingUnavailable",
   {
     service: Schema.String,
-    reason: Schema.Literals(["not-connected", "unsupported"]),
+    reason: Schema.Literals(["not-connected", "unsupported", "reauth-required"]),
   },
 ) {}
 
@@ -170,9 +171,27 @@ const make = Effect.gen(function* () {
         });
       }
 
+      const reauthRequired = new RankingUnavailable({
+        service: query.service,
+        reason: "reauth-required",
+      });
+
+      // Settings already shows this connection as needing a reconnect; there
+      // is no token worth trying.
+      if (identity.status !== "active") return yield* reauthRequired;
+
+      // A rejected refresh marks the connection `reauth_required` and fails
+      // with ServiceUnauthorized, and so does an access token the service
+      // refuses: both are a sign-in to redo, not an outage.
       const access = yield* tokens
         .get(identity)
-        .pipe(Effect.mapError((error) => upstreamFailure(query.service, error)));
+        .pipe(
+          Effect.mapError((error) =>
+            error._tag === "ServiceUnauthorized"
+              ? reauthRequired
+              : upstreamFailure(query.service, error),
+          ),
+        );
       const connection = {
         identityId: identity.id,
         externalUserId: identity.externalUserId,
@@ -189,7 +208,11 @@ const make = Effect.gen(function* () {
         .pipe(
           Stream.runHead,
           Effect.map((head) => (Option.isSome(head) ? head.value : null)),
-          Effect.mapError((error) => upstreamFailure(query.service, error)),
+          Effect.mapError((error) =>
+            error._tag === "ServiceUnauthorized"
+              ? reauthRequired
+              : upstreamFailure(query.service, error),
+          ),
         );
 
       if (page === null) {

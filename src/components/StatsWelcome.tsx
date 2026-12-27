@@ -13,11 +13,18 @@ import { Button, buttonStyles } from "~/ui/Button";
  * and that lives in Connections. The overview can pass `onEnableHistory` to
  * flip that switch from here, because a fresh account otherwise has to find
  * Settings before it has any reason to stay.
+ *
+ * With history off, the overview has nothing to show yet, but Top music does:
+ * a connected service's own ranking needs no recorded plays. `ranking` names
+ * that service, and the card points there so a new account has something to
+ * look at before it decides about history.
  */
 export function StatsWelcome(props: {
   historyOn: boolean;
   /** Turns on history for the connection the overview picked. */
   onEnableHistory?: () => Promise<void>;
+  /** A service whose own ranking Top music can show without history. */
+  ranking?: string;
   class?: string;
 }) {
   const [pending, setPending] = createSignal(false);
@@ -88,6 +95,30 @@ export function StatsWelcome(props: {
           )}
         </For>
       </ul>
+      <Show when={!props.historyOn ? props.ranking : undefined}>
+        {(service) => (
+          <a
+            href="/top/tracks"
+            class="group mt-4 flex items-center gap-3 rounded-control bg-butter/60 px-3.5 py-3 no-underline transition-colors duration-[var(--dur-hover)] hover:bg-butter"
+          >
+            <span class="min-w-0 flex-1">
+              <span class="block text-small font-semibold text-ink">
+                Top music works now
+              </span>
+              <span class="block text-small text-ink/70">
+                {service()}'s ranking of your top tracks, artists and albums
+                doesn't need history.
+              </span>
+            </span>
+            <span
+              class="shrink-0 text-small font-semibold text-ink transition-transform duration-[var(--dur-hover)] group-hover:translate-x-0.5 motion-reduce:transition-none"
+              aria-hidden="true"
+            >
+              →
+            </span>
+          </a>
+        )}
+      </Show>
       <Show
         when={canEnable()}
         fallback={

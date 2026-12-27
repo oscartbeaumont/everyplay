@@ -623,6 +623,21 @@ const statsErrors = [
 ] as const;
 
 /**
+ * A service ranking whose connection needs a new sign-in: the stored
+ * authorization was rejected, expired or revoked. 409 rather than 502 because
+ * waiting will not fix it; the page offers the reconnect instead of a retry.
+ */
+export class ReconnectRequired extends Schema.TaggedError<
+  ReconnectRequired,
+  { readonly brand: unique symbol }
+>()("ReconnectRequired", { service: Schema.String }) {}
+
+const topErrors = [
+  ...statsErrors,
+  HttpApiSchema.status(409)(ReconnectRequired),
+] as const;
+
+/**
  * The stats reads (ARCHITECTURE §12). Everything here comes from the account's
  * UserStore, already merged and deduped across sources.
  */
@@ -662,7 +677,7 @@ export const StatsGroup = HttpApiGroup.make("stats").add(
       source: Schema.optional(TopListSource),
     },
     success: TopPage,
-    error: statsErrors,
+    error: topErrors,
   }),
   HttpApiEndpoint.get("recent", "/api/stats/recent", {
     query: { limit: Schema.optional(Schema.FiniteFromString) },

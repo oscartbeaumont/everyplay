@@ -21,6 +21,7 @@ import { Jobs } from "../jobs/jobs";
 import { ConfigGroupLive } from "./config";
 import { ConnectionsGroupLive } from "./connections";
 import { MergeGroupLive } from "./merge";
+import { RankingUnavailable } from "../rankings";
 import { ProfileGroupLive } from "./profiles";
 import {
   createHistoryExportRoutes,
@@ -378,6 +379,24 @@ describe("GET /api/stats/top native rankings", () => {
     );
 
     expect(response.status).toBe(400);
+  });
+
+  it("answers a dead authorization with a typed 409 the page can act on", async () => {
+    use(undefined, () =>
+      Effect.fail(
+        new RankingUnavailable({ service: "spotify", reason: "reauth-required" }),
+      ),
+    );
+
+    const response = await request(
+      "/api/stats/top/tracks?range=30d&source=spotify",
+    );
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({
+      _tag: "ReconnectRequired",
+      service: "spotify",
+    });
   });
 
   it("rejects a ranking source when this build has no resolver", async () => {

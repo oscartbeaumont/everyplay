@@ -17,7 +17,11 @@ import {
 import { capture } from "~/client/analytics";
 import { api, apiFailureMessage } from "~/client/api";
 import { markPendingFirstSync } from "~/client/firstSync";
-import { missingWriteScopes, scopeUpgradeHref } from "~/client/scopes";
+import {
+  missingWriteScopes,
+  reconnectHref,
+  scopeUpgradeHref,
+} from "~/client/scopes";
 import { useSession } from "~/client/session";
 import {
   connectionState,
@@ -43,16 +47,8 @@ import { toast } from "~/ui/Toast";
 const settingsPath = "/settings/connections";
 
 /** The OAuth start URL that links or refreshes one connection. */
-function connectHref(service: ServiceId): string {
-  const query = new URLSearchParams({
-    intent: "link",
-    access: "read",
-    return: settingsPath,
-    tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-  });
-
-  return `/api/auth/${service}/start?${query.toString()}`;
-}
+const connectHref = (service: ServiceId): string =>
+  reconnectHref(service, settingsPath);
 
 const statusTones = {
   connected: "bg-up-bg text-up",

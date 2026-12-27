@@ -186,3 +186,40 @@ describe("isCurrentPage", () => {
     expect(isCurrentPage(null, null)).toBe(false);
   });
 });
+
+describe("an account default source", () => {
+  it("opens a plain URL on the account's default", () => {
+    expect(normaliseTopView({}, "spotify")).toEqual({ range: "30d", source: "spotify" });
+  });
+
+  it("keeps an explicit history link when the default is a service", () => {
+    expect(normaliseTopView({ source: "history" }, "spotify").source).toBe("history");
+  });
+
+  it("omits the account's default and spells out history", () => {
+    expect(topViewParams({ range: "30d", source: "spotify" }, "spotify")).toEqual({
+      range: undefined,
+      source: undefined,
+    });
+    expect(topViewParams({ range: "30d", source: "history" }, "spotify")).toEqual({
+      range: undefined,
+      source: "history",
+    });
+  });
+
+  it("builds tab links against the same default", () => {
+    expect(topHref("artists", { range: "30d", source: "spotify" }, "spotify")).toBe(
+      "/top/artists",
+    );
+    expect(topHref("artists", { range: "30d", source: "history" }, "spotify")).toBe(
+      "/top/artists?source=history",
+    );
+  });
+
+  it("rewrites a spelled-out account default", () => {
+    expect(
+      topViewNeedsRewrite({ source: "spotify" }, { range: "30d", source: "spotify" }, "spotify"),
+    ).toBe(true);
+    expect(topViewNeedsRewrite({}, { range: "30d", source: "spotify" }, "spotify")).toBe(false);
+  });
+});

@@ -6,6 +6,7 @@ import { Identities } from "./db/identities";
 import { RankingUnavailable, Rankings } from "./rankings";
 import { capabilitiesOf, defineMusicService } from "./services/capabilities";
 import type { MusicService, OAuthProvider, TopSource } from "./services/MusicService";
+import { ServiceUnauthorized } from "./services/errors";
 import { MusicServices } from "./services/registry";
 import { createSpotifyService } from "./services/spotify";
 import { IdentityTokens } from "./services/tokens";
@@ -159,6 +160,10 @@ const run = (
   options: {
     readonly identities?: readonly Identity[];
     readonly top?: Option.Option<TopSource>;
+    readonly tokenGet?: () => Effect.Effect<
+      { accessToken: string; expiresAtMs: number | null },
+      ServiceUnauthorized
+    >;
   } = {},
 ) => {
   const dependencies = Layer.mergeAll(
@@ -170,7 +175,9 @@ const run = (
       capabilities: () => capabilitiesOf("spotify"),
     }),
     Layer.mock(IdentityTokens, {
-      get: () => Effect.succeed({ accessToken: "token", expiresAtMs: null }),
+      get:
+        options.tokenGet ??
+        (() => Effect.succeed({ accessToken: "token", expiresAtMs: null })),
     }),
   );
 
@@ -276,5 +283,55 @@ describe("native rankings", () => {
     if (result._tag !== "Failure") return;
 
     expect(result.failure).toMatchObject({ reason: "unsupported" });
+  });
+
+  it("asks for a reconnect when Settings already shows one, without a token read", async () => {
+    const tokenGet = vi.fn(() =>
+      Effect.succeed({ accessToken: "token", expiresAtMs: null }),
+    );
+    const result = await run({
+      identities: [{ ...identity, status: "reauth_required" }],
+      tokenGet,
+    });
+
+    expect(result._tag).toBe("Failure");
+
+    if (result._tag !== "Failure") return;
+
+    expect(result.failure).toMatchObject({ reason: "reauth-required" });
+    expect(tokenGet).not.toHaveBeenCalled();
+  });
+
+  it("asks for a reconnect when the refresh is rejected", async () => {
+    const result = await run({
+      tokenGet: () =>
+        Effect.fail(
+          new ServiceUnauthorized({ service: "spotify", message: "invalid_grant" }),
+        ),
+    });
+
+    expect(result._tag).toBe("Failure");
+
+    if (result._tag !== "Failure") return;
+
+    expect(result.failure).toMatchObject({ reason: "reauth-required" });
+  });
+
+  it("asks for a reconnect when the service refuses the access token", async () => {
+    const result = await run({
+      top: Option.some({
+        scope: "full",
+        top: () =>
+          Stream.fail(
+            new ServiceUnauthorized({ service: "spotify", message: "401" }),
+          ),
+      }),
+    });
+
+    expect(result._tag).toBe("Failure");
+
+    if (result._tag !== "Failure") return;
+
+    expect(result.failure).toMatchObject({ reason: "reauth-required" });
   });
 });

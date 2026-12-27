@@ -6,6 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/solid/select";
+import { Predicate } from "effect";
 import {
   createEffect,
   createMemo,
@@ -24,6 +25,7 @@ import type {
 } from "~/api";
 import { capture } from "~/client/analytics";
 import { api, apiFailureMessage } from "~/client/api";
+import { reconnectHref } from "~/client/scopes";
 import { useSession } from "~/client/session";
 import { ArtistCover } from "~/components/ArtistCover";
 import { CoverImage } from "~/components/CoverImage";
@@ -51,7 +53,7 @@ import {
   virtualWindow,
 } from "~/lib/virtualList";
 import { Alert } from "~/ui/Alert";
-import { Button } from "~/ui/Button";
+import { Button, buttonStyles } from "~/ui/Button";
 import { Card } from "~/ui/Card";
 import { Dialog, DialogContent } from "~/ui/Dialog";
 import { Segmented } from "~/ui/Segmented";
@@ -99,19 +101,22 @@ const ranges = [
 
 const sourceCopy: Record<
   TopListSource,
-  { label: string; long: string; short: string }
+  { label: string; long: string; short: string; service: string }
 > = {
   history: {
+    service: "Everyplay",
     label: "Your history",
     long: "Ranked from every play Everyplay has recorded for you. Spotify and Last.fm rankings are worked out by those services.",
     short: "Ranked from every play Everyplay has recorded.",
   },
   spotify: {
+    service: "Spotify",
     label: "Spotify's ranking",
     long: "Spotify's own ranking for your account. It can include listening from before you joined Everyplay.",
     short: "Spotify's own ranking for your account.",
   },
   lastfm: {
+    service: "Last.fm",
     label: "Last.fm's ranking",
     long: "Last.fm's ranking from all your scrobbles, including ones from before you joined Everyplay.",
     short: "Last.fm's ranking from all your scrobbles.",
@@ -360,6 +365,13 @@ export default function TopMusicPage() {
   const [busy, setBusy] = createSignal(false);
   const [loadingMore, setLoadingMore] = createSignal(false);
   const [firstError, setFirstError] = createSignal<string | null>(null);
+  /**
+   * A service whose ranking came back as needing a new sign-in, for when the
+   * session snapshot still says the connection is fine (the refresh was
+   * rejected on this very request).
+   */
+  const [reconnectFailed, setReconnectFailed] =
+    createSignal<TopListSource | null>(null);
   const [moreError, setMoreError] = createSignal<string | null>(null);
   const [firstPageCount, setFirstPageCount] = createSignal(0);
   const [listCycle, setListCycle] = createSignal(0);
@@ -393,6 +405,23 @@ export default function TopMusicPage() {
     return state.status === "signed-in" ? state.data.flags.services : null;
   };
 
+  /**
+   * The service ranking on screen needs a new sign-in: Settings shows the
+   * connection as "Needs reconnect", or the last read was refused. History
+   * never does; it reads Everyplay's own store.
+   */
+  const needsReconnect = (listSource: TopListSource): boolean => {
+    if (listSource === "history") return false;
+
+    if (reconnectFailed() === listSource) return true;
+
+    const identity = connections().find(
+      (candidate) => candidate.service === listSource,
+    );
+
+    return identity !== undefined && identity.status !== "active";
+  };
+
   /** The sources this account can actually read (ARCHITECTURE §9). */
   const availableSources = () => {
     const options: Array<{ value: TopListSource; label: string }> = [
@@ -414,20 +443,40 @@ export default function TopMusicPage() {
   };
 
   /**
+   * The list a plain `/top` opens on. With history off on every connection,
+   * "Your history" has nothing new to rank, so the page opens on the first
+   * service ranking the account can read instead. "Your history" stays in the
+   * picker for plays recorded before history was turned off.
+   */
+  const defaultSource = (): TopListSource => {
+    const state = session.state();
+    const historyOn =
+      state.status === "signed-in" &&
+      state.data.identities.some((identity) => identity.historySync === "on");
+
+    if (historyOn) return "history";
+
+    return (
+      availableSources().find((option) => option.value !== "history")?.value ??
+      "history"
+    );
+  };
+
+  /**
    * The URL's view, corrected: unknown values fall back, a native ranking has
-   * no year, and a source this account cannot read becomes history. The effect
-   * below writes those corrections back, so a shared link always lands on the
-   * list it names.
+   * no year, and a source this account cannot read becomes the default. The
+   * effect below writes those corrections back, so a shared link always lands
+   * on the list it names.
    */
   const view = createMemo<TopView>(() => {
-    const named = normaliseTopView({
-      range: searchParams.range,
-      source: searchParams.source,
-    });
+    const named = normaliseTopView(
+      { range: searchParams.range, source: searchParams.source },
+      defaultSource(),
+    );
 
     return availableSources().some((option) => option.value === named.source)
       ? named
-      : normaliseTopView({ range: named.range, source: "history" });
+      : normaliseTopView({ range: named.range, source: defaultSource() });
   });
 
   const range = () => view().range;
@@ -460,6 +509,14 @@ export default function TopMusicPage() {
     setNextOffset(null);
     setLoadedCount(0);
     setWindowRange({ start: 0, end: pageSize });
+
+    // A connection Settings already flags would only fail; the card shows the
+    // reconnect instead of a request that cannot succeed.
+    if (needsReconnect(token.source)) {
+      setBusy(false);
+      setSettledOnce(true);
+      return;
+    }
 
     try {
       const page = await api.top(token.kind, {
@@ -506,6 +563,20 @@ export default function TopMusicPage() {
       setSettledOnce(true);
     } catch (error) {
       if (!isCurrentPage(token, current)) return;
+
+      if (Predicate.isTagged(error, "ReconnectRequired")) {
+        setReconnectFailed(token.source);
+        setSettledOnce(true);
+        // The server has just marked the connection, so Settings and the
+        // overview should say so too without a reload.
+        void api
+          .session()
+          .then((data) => session.set(data))
+          .catch(() => {
+            // The page already shows the reconnect state.
+          });
+        return;
+      }
 
       setFirstError(apiFailureMessage(error));
       setSettledOnce(true);
@@ -676,9 +747,11 @@ export default function TopMusicPage() {
       source: searchParams.source,
     }),
     (value) => {
-      if (!topViewNeedsRewrite(value, value.view)) return;
+      if (!topViewNeedsRewrite(value, value.view, defaultSource())) return;
 
-      setSearchParams(topViewParams(value.view), { replace: true });
+      setSearchParams(topViewParams(value.view, defaultSource()), {
+        replace: true,
+      });
     },
   );
 
@@ -929,7 +1002,17 @@ export default function TopMusicPage() {
       : row.imageUrl;
 
   const showSkeleton = () =>
-    firstError() === null && loadedCount() === 0 && (busy() || !settledOnce());
+    !needsReconnect(source()) &&
+    firstError() === null &&
+    loadedCount() === 0 &&
+    (busy() || !settledOnce());
+
+  /** Signs the connection in again and comes back to this exact list. */
+  const reconnectUrl = () =>
+    reconnectHref(
+      source() as Exclude<TopListSource, "history">,
+      `${location.pathname}${location.search}`,
+    );
 
   /** Brings a row into view, reading its page first when it is still a gap. */
   const revealRow = (index: number) => {
@@ -1014,7 +1097,7 @@ export default function TopMusicPage() {
   const showKind = (next: TopKind) => {
     if (next === kind()) return;
 
-    navigate(topHref(next, view()));
+    navigate(topHref(next, view(), defaultSource()));
   };
 
   const cycleKind = () => {
@@ -1031,7 +1114,7 @@ export default function TopMusicPage() {
     // asking anyway must not silently show a different period.
     if (next.range !== value || value === range()) return;
 
-    setSearchParams(topViewParams(next));
+    setSearchParams(topViewParams(next, defaultSource()));
   };
 
   const chooseSource = (value: TopListSource) => {
@@ -1039,7 +1122,7 @@ export default function TopMusicPage() {
 
     if (next.range === range() && next.source === source()) return;
 
-    setSearchParams(topViewParams(next));
+    setSearchParams(topViewParams(next, defaultSource()));
   };
 
   /**
@@ -1183,7 +1266,7 @@ export default function TopMusicPage() {
           <For each={kinds}>
             {(item) => (
               <a
-                href={topHref(item.kind, view())}
+                href={topHref(item.kind, view(), defaultSource())}
                 aria-current={kind() === item.kind ? "page" : undefined}
                 class={kindTabClass(kind() === item.kind)}
               >
@@ -1294,6 +1377,39 @@ export default function TopMusicPage() {
               </div>
             }
           >
+            <Show
+              when={!needsReconnect(source())}
+              fallback={
+                <div class="p-pad">
+                  <Alert
+                    tone="warn"
+                    title={`Reconnect ${sourceCopy[source()].service} to see its ranking`}
+                  >
+                    <p>
+                      {sourceCopy[source()].service} stopped accepting
+                      Everyplay's saved sign-in, which happens when it expires
+                      or access is removed. Your recorded plays are safe.
+                      Reconnecting brings you straight back here.
+                    </p>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                      <a
+                        href={reconnectUrl()}
+                        class={buttonStyles("primary", "sm")}
+                      >
+                        Reconnect {sourceCopy[source()].service}
+                      </a>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => chooseSource("history")}
+                      >
+                        Show Your history
+                      </Button>
+                    </div>
+                  </Alert>
+                </div>
+              }
+            >
             <Show
               when={firstError() === null}
               fallback={
@@ -1523,6 +1639,7 @@ export default function TopMusicPage() {
                   <div ref={setSentinel} aria-hidden="true" class="h-px" />
                 </Show>
               </Show>
+            </Show>
             </Show>
           </Show>
         </section>

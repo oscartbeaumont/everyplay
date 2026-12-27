@@ -234,6 +234,34 @@ function SignedInOverview() {
     );
   };
 
+  /**
+   * A connected service whose own ranking Top music can show, for the
+   * first-run card. Top music lists the same two (Spotify, then Last.fm). A
+   * connection that needs a reconnect is left out: "works now" would be wrong.
+   */
+  const rankingService = () => {
+    const current = session.state();
+
+    if (current.status !== "signed-in") return undefined;
+
+    for (const [service, label] of [
+      ["spotify", "Spotify"],
+      ["lastfm", "Last.fm"],
+    ] as const) {
+      if (
+        current.data.flags.services[service]?.enabled === true &&
+        current.data.identities.some(
+          (identity) =>
+            identity.service === service && identity.status === "active",
+        )
+      ) {
+        return label;
+      }
+    }
+
+    return undefined;
+  };
+
   /** The connection the first-run card may switch on, if there is one. */
   const historyTarget = () => {
     const current = session.state();
@@ -911,6 +939,7 @@ function SignedInOverview() {
                   <Show when={nothingYet()} fallback={<EmptyTiles />}>
                     <StatsWelcome
                       historyOn={historyOn()}
+                      ranking={rankingService()}
                       onEnableHistory={
                         historyTarget() === null ? undefined : enableHistory
                       }

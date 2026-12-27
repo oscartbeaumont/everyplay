@@ -4,6 +4,7 @@ import { HttpApiBuilder, HttpApiError } from "effect/http-api";
 
 import {
   Api,
+  ReconnectRequired,
   UpstreamError,
   type HistoryExport,
   type StatsRange,
@@ -472,10 +473,15 @@ export const StatsGroupLive = <R = never>(
               limit,
               offset,
             }).pipe(
-              // The page only offers a connected service, so an unconnected
+              // A dead authorization is the page's reconnect state. Otherwise
+              // the page only offers a connected service, so an unconnected
               // one is a bad request rather than an upstream outage.
-              Effect.catchTag("RankingUnavailable", () =>
-                Effect.fail(new HttpApiError.BadRequest({})),
+              Effect.catchTag("RankingUnavailable", (error) =>
+                Effect.fail(
+                  error.reason === "reauth-required"
+                    ? new ReconnectRequired({ service: error.service })
+                    : new HttpApiError.BadRequest({}),
+                ),
               ),
             );
           }

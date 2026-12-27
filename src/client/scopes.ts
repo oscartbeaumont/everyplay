@@ -99,6 +99,26 @@ export function scopeUpgradeHref(
   return `/api/auth/${service}/start?${query.toString()}`;
 }
 
+/**
+ * The OAuth start URL that signs one connection in again with read access and
+ * comes back to `returnTo`. Settings uses it for "Reconnect", and a page that
+ * hits a dead authorization uses it to come straight back to where it was.
+ */
+export function reconnectHref(
+  service: ServiceId,
+  returnTo: string,
+  timezone = Intl.DateTimeFormat().resolvedOptions().timeZone,
+): string {
+  const query = new URLSearchParams({
+    intent: "link",
+    access: "read",
+    return: safeReturnTo(returnTo),
+    tz: timezone,
+  });
+
+  return `/api/auth/${service}/start?${query.toString()}`;
+}
+
 export interface EnsureWriteScopeOptions {
   /** The signed-in connections; defaults to the server's session snapshot. */
   readonly identities?: readonly Pick<SessionIdentity, "service" | "scopes">[];

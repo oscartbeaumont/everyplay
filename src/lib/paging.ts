@@ -53,11 +53,14 @@ export function parseTopSource(value: unknown): TopListSource | undefined {
  * upstream, so it falls back to the nearest period the service does have
  * rather than silently asking for a different one.
  */
-export function normaliseTopView(input: {
-  readonly range?: unknown;
-  readonly source?: unknown;
-}): TopView {
-  const source = parseTopSource(input.source) ?? defaultTopView.source;
+export function normaliseTopView(
+  input: {
+    readonly range?: unknown;
+    readonly source?: unknown;
+  },
+  defaultSource: TopListSource = defaultTopView.source,
+): TopView {
+  const source = parseTopSource(input.source) ?? defaultSource;
   const asked = parseTopRange(input.range) ?? defaultTopView.range;
   const range = source !== "history" && asked === "1y" ? "6m" : asked;
 
@@ -67,11 +70,17 @@ export function normaliseTopView(input: {
 /**
  * The query entries a view writes. A default is `undefined` so the router
  * removes it from the URL instead of spelling it out.
+ *
+ * The default source is per account (an account without history opens on a
+ * service's ranking), so callers pass the one the page resolved.
  */
-export function topViewParams(view: TopView) {
+export function topViewParams(
+  view: TopView,
+  defaultSource: TopListSource = defaultTopView.source,
+) {
   return {
     range: view.range === defaultTopView.range ? undefined : view.range,
-    source: view.source === defaultTopView.source ? undefined : view.source,
+    source: view.source === defaultSource ? undefined : view.source,
   };
 }
 
@@ -90,8 +99,9 @@ const matchesParam = (value: unknown, expected: string | undefined): boolean => 
 export function topViewNeedsRewrite(
   input: { readonly range?: unknown; readonly source?: unknown },
   view: TopView,
+  defaultSource: TopListSource = defaultTopView.source,
 ): boolean {
-  const params = topViewParams(view);
+  const params = topViewParams(view, defaultSource);
 
   return (
     !matchesParam(input.range, params.range) ||
@@ -100,9 +110,12 @@ export function topViewNeedsRewrite(
 }
 
 /** The canonical query string for a view, or "" for the defaults. */
-export function topViewSearch(view: TopView): string {
+export function topViewSearch(
+  view: TopView,
+  defaultSource: TopListSource = defaultTopView.source,
+): string {
   const params = new URLSearchParams();
-  const entries = topViewParams(view);
+  const entries = topViewParams(view, defaultSource);
 
   if (entries.range !== undefined) params.set("range", entries.range);
   if (entries.source !== undefined) params.set("source", entries.source);
@@ -113,8 +126,12 @@ export function topViewSearch(view: TopView): string {
 }
 
 /** A tab's address: the kind in the path and the current view in the query. */
-export function topHref(kind: TopKind, view: TopView): string {
-  return `/top/${kind}${topViewSearch(view)}`;
+export function topHref(
+  kind: TopKind,
+  view: TopView,
+  defaultSource: TopListSource = defaultTopView.source,
+): string {
+  return `/top/${kind}${topViewSearch(view, defaultSource)}`;
 }
 
 /**
