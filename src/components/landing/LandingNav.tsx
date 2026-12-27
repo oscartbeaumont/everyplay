@@ -8,7 +8,7 @@ import { enabledServices } from "~/lib/landing";
 import { LogoLockup } from "~/ui/Logo";
 
 import { ArrowRightIcon } from "./Icons";
-import { SignInDialog } from "./SignInDialog";
+import { LandingSignInAction } from "./LandingSignInAction";
 
 /**
  * The landing page's own chrome: the wordmark and the account slot.
@@ -67,20 +67,14 @@ export function LandingNav() {
           <Show
             when={session.signedIn()}
             fallback={
-              <SignInDialog
+              <LandingSignInAction
                 enabled={enabled()}
-                trigger={(triggerProps) => (
-                  <button
-                    {...triggerProps}
-                    type="button"
-                    class="no-underline inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-control bg-ink px-3.5 text-small font-semibold text-white transition-colors duration-[var(--dur-hover)] hover:bg-ink/90 md:h-10 md:px-4"
-                  >
-                    <span class="max-md:hidden">Sign in</span>
-                    <span class="md:hidden">Sign in</span>
-                    <ArrowRightIcon class="size-4 md:hidden" />
-                  </button>
-                )}
-              />
+                class="no-underline inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-control bg-ink px-3.5 text-small font-semibold text-white transition-colors duration-[var(--dur-hover)] hover:bg-ink/90 md:h-10 md:px-4"
+              >
+                <span class="max-md:hidden">Sign in</span>
+                <span class="md:hidden">Sign in</span>
+                <ArrowRightIcon class="size-4 md:hidden" />
+              </LandingSignInAction>
             }
           >
             <div class="flex items-center gap-2.5">

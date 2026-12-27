@@ -1,30 +1,12 @@
 import { For, Show } from "solid-js";
 
 import type { ServiceId } from "~/api";
-import { capture } from "~/client/analytics";
-import { authStartPath, signInChoices } from "~/lib/landing";
-import { beginLoginAttempt, rememberLastUsedService } from "~/lib/signin";
+import { signInChoices } from "~/lib/landing";
 import { Dialog, DialogContent, DialogTrigger } from "~/ui/Dialog";
 import { ServiceIcon } from "~/ui/ServiceIcon";
 
 import { ArrowRightIcon, SpotifyMark } from "./Icons";
-
-/** The browser's IANA zone; the account's days and hours are local to it. */
-function browserTimezone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  } catch {
-    return "UTC";
-  }
-}
-
-/** Leaves the page for a service's OAuth flow, carrying the browser zone. */
-function beginSignIn(service: ServiceId): void {
-  rememberLastUsedService(window.localStorage, service);
-  beginLoginAttempt(window.sessionStorage);
-  capture("login_started", { source: "landing" });
-  window.location.assign(authStartPath(service, browserTimezone()));
-}
+import { beginLandingSignIn } from "./landingSignIn";
 
 /** The trigger render function every landing sign-in entry point shares. */
 type TriggerRender = NonNullable<
@@ -71,7 +53,7 @@ export function SignInDialog(props: {
                   <button
                     type="button"
                     data-signin-option
-                    onClick={() => beginSignIn(service.id)}
+                    onClick={() => beginLandingSignIn(service.id)}
                     class={
                       "flex min-h-14 w-full items-center gap-3 rounded-control border p-3 text-left transition-colors duration-[var(--dur-hover)] " +
                       (service.id === "spotify"

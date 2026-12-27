@@ -266,9 +266,13 @@ export default function SignInPage() {
             )}
           </Show>
 
-          <p class="mt-6 border-t border-line pt-4 text-small text-mute">
-            New here? Signing in creates your account.
-          </p>
+          <div class="mt-6 border-t border-line pt-4 text-small text-mute">
+            <p>New here? Signing in creates your account.</p>
+            <p class="mt-1.5">
+              Signed in before? Use the same account and your saved history is
+              still here.
+            </p>
+          </div>
           <nav aria-label="Legal" class="mt-2 flex gap-4 text-small text-mute">
             <a href="/privacy" class="no-underline hover:text-ink">
               Privacy

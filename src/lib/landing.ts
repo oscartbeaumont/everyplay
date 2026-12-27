@@ -96,6 +96,23 @@ export function needsServicePicker(enabled: readonly ServiceId[]): boolean {
 }
 
 /**
+ * The service a landing sign-in entry point can start without a dialog.
+ *
+ * Exactly one live service needs no choice, so its buttons can link straight
+ * into OAuth. Zero keeps the dialog's no-services state and more than one
+ * keeps the picker.
+ */
+export function directSignInService(
+  enabled: readonly ServiceId[],
+): ServiceId | null {
+  const choices = signInChoices(enabled);
+
+  if (choices.length !== 1) return null;
+
+  return choices[0]?.id ?? null;
+}
+
+/**
  * Where an OAuth sign-in begins, including the browser's timezone so the new
  * account's days and hours are local from its first sync (ARCHITECTURE §3).
  */

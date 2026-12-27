@@ -1,7 +1,8 @@
-import { createSignal, onSettled } from "solid-js";
+import { createSignal, onSettled, Show } from "solid-js";
 
 import type { ServiceId } from "~/api";
 import { api } from "~/client/api";
+import { useSession } from "~/client/session";
 import { enabledServices } from "~/lib/landing";
 
 import { FinalCta } from "~/components/landing/FinalCta";
@@ -31,6 +32,7 @@ const trust = [
  * the first client render agree; `/api/config` refines them after hydration.
  */
 export default function LandingPage() {
+  const session = useSession();
   const [enabled, setEnabled] = createSignal<readonly ServiceId[]>(["spotify"]);
 
   onSettled(() => {
@@ -88,6 +90,13 @@ export default function LandingPage() {
               </p>
 
               <StartActions enabled={enabled()} class="mt-6 md:mt-7" />
+
+              <Show when={!session.signedIn()}>
+                <p class="mt-4 max-w-[520px] text-small leading-[1.5] text-mute md:mt-5">
+                  Used Spotistats before? Sign in above with the same account.
+                  Your saved history and settings are still here.
+                </p>
+              </Show>
 
               <ul class="flex flex-wrap items-center gap-x-5 gap-y-2 text-small text-mute max-md:hidden md:mt-6">
                 {trust.map((item) => (

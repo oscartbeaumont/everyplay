@@ -4,6 +4,7 @@ import { createPreviewInsights } from "./previewInsights";
 import {
   authStartPath,
   ctaLabel,
+  directSignInService,
   enabledServices,
   formatCount,
   formatHours,
@@ -100,6 +101,18 @@ describe("the primary action", () => {
   it("still offers a path when every service is off", () => {
     expect(ctaLabel([])).toBe("Get started");
     expect(needsServicePicker([])).toBe(false);
+  });
+});
+
+describe("direct sign-in", () => {
+  it("starts straight into OAuth when exactly one service is live", () => {
+    expect(directSignInService(["spotify"])).toBe("spotify");
+    expect(directSignInService(["apple-music"])).toBe("apple-music");
+  });
+
+  it("keeps the dialog when there is a choice or no service is live", () => {
+    expect(directSignInService(["spotify", "lastfm"])).toBeNull();
+    expect(directSignInService([])).toBeNull();
   });
 });
 
