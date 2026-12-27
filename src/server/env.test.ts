@@ -33,9 +33,6 @@ describe("worker bindings", () => {
     expect(bindingNames(production)).toEqual(
       expect.arrayContaining([
         "DB",
-        "USER_STORE",
-        "JOB_HUB",
-        "UPSTREAM_LIMITER",
         "HISTORY_IMPORT",
         "TRANSFER",
         "BACKUP",
@@ -46,6 +43,18 @@ describe("worker bindings", () => {
         "PUBLIC_ORIGIN",
       ]),
     );
+  });
+
+  it("exports its own Durable Objects instead of binding them", () => {
+    const worker = resolve(production).worker;
+    const names = bindingNames(production);
+
+    expect(Object.keys(worker.exports ?? {})).toEqual(
+      expect.arrayContaining(["UserStore", "JobHub", "UpstreamLimiter"]),
+    );
+    expect(names).not.toContain("USER_STORE");
+    expect(names).not.toContain("JOB_HUB");
+    expect(names).not.toContain("UPSTREAM_LIMITER");
   });
 
   it("keeps the sync queue's name", () => {

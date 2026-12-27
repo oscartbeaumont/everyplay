@@ -10,10 +10,9 @@ import type { UserStore } from "./userStore/UserStore";
  * This mirrors the `env` in `cloudflare.config.ts`; `pnpm cf-typegen` derives
  * the same shape as `Cloudflare.Env`, but naming it here lets server modules
  * take the bindings as an explicit dependency instead of reaching for the
- * global `env`. The one deliberate difference is the Durable Object
- * namespaces: a self-referencing binding is declared by Worker name, which
- * makes the generated type forget the class, so the stub's RPC surface is
- * spelled out below.
+ * global `env`. The one deliberate addition is the Durable Object
+ * namespaces: the Worker reaches its own exports through `ctx.exports`, so
+ * `workerEnv.ts` supplies them alongside the generated bindings.
  */
 export interface Env {
   /** Global data: accounts, identities, sessions, jobs (ARCHITECTURE §3). */

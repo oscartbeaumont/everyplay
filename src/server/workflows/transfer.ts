@@ -13,6 +13,7 @@ import { Identities } from "../db/identities";
 import { Jobs as JobsStore } from "../db/jobs";
 import { MatchCache } from "../db/matchCache";
 import { CloudflareEnvLive, type Env } from "../env";
+import { withWorkerExports } from "../workerEnv";
 import { ServiceAvailability } from "../availability";
 import { Matcher } from "../matching/matcher";
 import { musicServices } from "../services";
@@ -71,7 +72,7 @@ class TransferWorkflowFailure extends Schema.TaggedError<
 export class TransferWorkflow extends WorkflowEntrypoint<Env> {
   /** Progress must never fail the job; a terminal event also writes D1. */
   private publish(jobId: string, event: JobEvent): Promise<void> {
-    return publishJobEvent(this.env, jobId, event);
+    return publishJobEvent(withWorkerExports(this.env, this.ctx.exports), jobId, event);
   }
 
   /** Adapts Cloudflare's step object to the small surface the runner uses. */
@@ -125,7 +126,7 @@ export class TransferWorkflow extends WorkflowEntrypoint<Env> {
     }
 
     const params = decoded.value;
-    const env = this.env;
+    const env = withWorkerExports(this.env, this.ctx.exports);
     const database = Layer.orDie(DatabaseLive(env.DB));
     const jobs = JobsStore.layer.pipe(Layer.provide(database));
     const identities = Identities.layer.pipe(Layer.provide(database));

@@ -1,4 +1,3 @@
-import { env } from "cloudflare:workers";
 import { Effect, Layer, Option, Schema } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
@@ -17,7 +16,7 @@ import { OAuthStates } from "./db/oauthStates";
 import { Profiles as ProfilesRepo } from "./db/profiles";
 import { Sessions } from "./db/sessions";
 import { Usernames } from "./db/usernames";
-import { CloudflareEnvLive, type Env } from "./env";
+import { CloudflareEnvLive } from "./env";
 import { ServiceAvailability } from "./availability";
 import { BackupGroupLive } from "./handlers/backups";
 import { ConfigGroupLive } from "./handlers/config";
@@ -52,6 +51,7 @@ import type {
   ArtistImageUpdate,
 } from "./userStore/artistImages";
 import { UserStoresLive } from "./userStore/client";
+import { env } from "./workerEnv";
 
 /**
  * The Effect runtime for the worker.
@@ -79,13 +79,8 @@ const DataLive = Layer.mergeAll(
 
 const SessionLive = Session.layer.pipe(Layer.provideMerge(DataLive));
 
-/**
- * The generated `Cloudflare.Env` forgets the class of a self-referencing
- * Durable Object binding (T01), so `src/server/env.ts` is the accurate shape.
- * This is the worker boundary where the platform value is asserted against it.
- */
-// oxlint-disable-next-line quality/no-chained-type-assertions -- generated bindings lose the DO classes
-const workerEnv = env as unknown as Env;
+/** The platform bindings plus the Worker's own Durable Object loopbacks. */
+const workerEnv = env;
 
 const JobHubsLayer = JobHubsLive(workerEnv);
 
@@ -123,11 +118,9 @@ const ProfileLive = ProfileService.layer.pipe(
   Layer.provide(DatabaseLayer),
 );
 
-// T01 declares the Durable Objects by worker name, so the generated
-// `Cloudflare.Env` forgets their classes; `env.ts` carries the hand-written
-// shape the rest of the server compiles against.
-// oxlint-disable-next-line quality/no-chained-type-assertions -- generated bindings lose the DO classes
-const EnvLive = CloudflareEnvLive(env as unknown as Env);
+// `env.ts` carries the hand-written shape the rest of the server compiles
+// against.
+const EnvLive = CloudflareEnvLive(env);
 
 /**
  * The sync engine's layers (T13).

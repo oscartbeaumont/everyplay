@@ -16,6 +16,7 @@ import { Profiles } from "../db/profiles";
 import { Sessions } from "../db/sessions";
 import { Usernames } from "../db/usernames";
 import { CloudflareEnvLive, type Env } from "../env";
+import { withWorkerExports } from "../workerEnv";
 import { makeMergeIo } from "../merge/operations";
 import { MergeFailure, runMergeAccounts, type MergeStep } from "../merge/plan";
 import { UserStoresLive } from "../userStore/client";
@@ -64,7 +65,7 @@ export class MergeAccountsWorkflow extends WorkflowEntrypoint<Env> {
    * current state anyway.
    */
   private publish(jobId: string, event: JobEvent): Promise<void> {
-    return publishJobEvent(this.env, jobId, event);
+    return publishJobEvent(withWorkerExports(this.env, this.ctx.exports), jobId, event);
   }
 
   private program(
@@ -72,7 +73,7 @@ export class MergeAccountsWorkflow extends WorkflowEntrypoint<Env> {
     params: MergeJobParams,
     step: WorkflowStep,
   ): Effect.Effect<void, MergeFailure> {
-    const env = this.env;
+    const env = withWorkerExports(this.env, this.ctx.exports);
     // Opening D1 cannot fail for a reason the job could act on; a layer
     // construction failure is a deployment defect, not a failed merge.
     const database = Layer.orDie(DatabaseLive(env.DB));

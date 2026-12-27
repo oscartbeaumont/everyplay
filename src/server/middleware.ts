@@ -1,4 +1,3 @@
-import { env } from "cloudflare:workers";
 import { Effect, Layer } from "effect";
 
 import { UpstreamError } from "~/api";
@@ -9,7 +8,6 @@ import { createBackupRoutes } from "./backups/routes";
 import { createAppleHandler } from "./handlers/apple";
 import { createHistoryExportRoutes } from "./handlers/stats";
 import { createDevSessionHandler } from "./devSession";
-import type { Env } from "./env";
 import {
   ServicesLive,
   apiHandler,
@@ -37,6 +35,7 @@ import {
 import { Session } from "./session";
 import { musicServices } from "./services";
 import { UserStoresLive } from "./userStore/client";
+import { env } from "./workerEnv";
 
 /**
  * Start-mode middleware.
@@ -55,11 +54,8 @@ import { UserStoresLive } from "./userStore/client";
  * Building the handler is only assembling layers, so doing it per request keeps
  * module evaluation free of binding reads.
  */
-// The generated `Cloudflare.Env` forgets the class of a self-referencing
-// Durable Object binding (T01), so the hand-written `Env` is the accurate shape
-// at this boundary.
-// oxlint-disable-next-line quality/no-chained-type-assertions -- generated bindings lose the DO classes
-const workerEnv = env as unknown as Env;
+/** The platform bindings plus the Worker's own Durable Object loopbacks. */
+const workerEnv = env;
 
 /** The backup upload and download share the session layer the API uses. */
 const backupRoutes = createBackupRoutes(workerEnv);
@@ -200,10 +196,7 @@ export default createMiddleware(
         APPLE_CLIENT_SECRET: workerEnv.APPLE_CLIENT_SECRET ?? "",
       },
     }),
-    // The generated bindings lose the self-referencing Durable Object classes
-    // (T01); `env.ts` carries the accurate shape.
-    // oxlint-disable-next-line quality/no-chained-type-assertions -- generated bindings lose the DO classes
-    handleImage: createOgHandler(env as unknown as Env),
+    handleImage: createOgHandler(env),
     apiHandler,
     // The page render reads the session from the same service the API uses,
     // so the HTML and the embedded snapshot cannot disagree.

@@ -12,6 +12,7 @@ import { decryptToken } from "../crypto";
 import { DatabaseLive } from "../db";
 import { Identities } from "../db/identities";
 import { CloudflareEnvLive, type Env } from "../env";
+import { withWorkerExports } from "../workerEnv";
 import { Upstream } from "../limiter/client";
 import type { ServiceConnection } from "../services/MusicService";
 import {
@@ -80,7 +81,7 @@ export class HistoryImportWorkflow extends WorkflowEntrypoint<Env> {
    * current state anyway.
    */
   private publish(jobId: string, event: JobEvent): Promise<void> {
-    return publishJobEvent(this.env, jobId, event);
+    return publishJobEvent(withWorkerExports(this.env, this.ctx.exports), jobId, event);
   }
 
   private program(
@@ -88,7 +89,7 @@ export class HistoryImportWorkflow extends WorkflowEntrypoint<Env> {
     job: LastfmBackfillJob,
     step: WorkflowStep,
   ): Effect.Effect<void, BackfillFailure> {
-    const env = this.env;
+    const env = withWorkerExports(this.env, this.ctx.exports);
     // Opening D1 cannot fail for a reason the job could act on; a layer
     // construction failure is a deployment defect, not a failed import.
     const database = Layer.orDie(DatabaseLive(env.DB));

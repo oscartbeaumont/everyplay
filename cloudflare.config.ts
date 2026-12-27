@@ -35,22 +35,16 @@ const env = {
   // SOUNDCLOUD_CLIENT_ID: bindings.secret(),
   // SOUNDCLOUD_CLIENT_SECRET: bindings.secret(),
 
+  // The binding stores the database ID only. Its display name is dashboard
+  // metadata that the API does not return, so sending it makes cf's
+  // dashboard-diff check see a conflict after every dashboard edit.
   DB: bindings.d1({
-    name: "spotistats",
     id: "7529dabd-7b6d-42f6-ac94-ddc3db1332ab",
   }),
-  USER_STORE: bindings.durableObject({
-    worker: WORKER_NAME,
-    exportName: "UserStore",
-  }),
-  JOB_HUB: bindings.durableObject({
-    worker: WORKER_NAME,
-    exportName: "JobHub",
-  }),
-  UPSTREAM_LIMITER: bindings.durableObject({
-    worker: WORKER_NAME,
-    exportName: "UpstreamLimiter",
-  }),
+  // The Worker's own Durable Objects are exported below and reached through
+  // ctx.exports, so they are not bound here. A self-referencing binding sends
+  // script_name, which the API omits, making cf's dashboard-diff check see a
+  // conflict after every dashboard edit.
   HISTORY_IMPORT: bindings.workflow({
     worker: WORKER_NAME,
     exportName: "HistoryImportWorkflow",

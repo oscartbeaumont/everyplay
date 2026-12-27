@@ -17,6 +17,7 @@ import { DatabaseLive } from "../db";
 import { Identities } from "../db/identities";
 import { Jobs as JobsStore } from "../db/jobs";
 import { CloudflareEnvLive, type Env } from "../env";
+import { withWorkerExports } from "../workerEnv";
 import { ServiceAvailability } from "../availability";
 import { musicServices } from "../services";
 import { MusicServices } from "../services/registry";
@@ -80,7 +81,7 @@ type ArchiveStepResult =
 
 export class BackupWorkflow extends WorkflowEntrypoint<Env> {
   private publish(jobId: string, event: JobEvent): Promise<void> {
-    return publishJobEvent(this.env, jobId, event);
+    return publishJobEvent(withWorkerExports(this.env, this.ctx.exports), jobId, event);
   }
 
   async run(
@@ -100,7 +101,7 @@ export class BackupWorkflow extends WorkflowEntrypoint<Env> {
     }
 
     const params = decoded.value;
-    const env = this.env;
+    const env = withWorkerExports(this.env, this.ctx.exports);
     const database = Layer.orDie(DatabaseLive(env.DB));
     const jobs = JobsStore.layer.pipe(Layer.provide(database));
     const identities = Identities.layer.pipe(Layer.provide(database));
