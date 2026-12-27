@@ -61,17 +61,22 @@ describe("worker bindings", () => {
         "SPOTIFY_CLIENT_SECRET",
         "GOOGLE_CLIENT_ID",
         "GOOGLE_CLIENT_SECRET",
-        "LASTFM_API_KEY",
-        "LASTFM_SHARED_SECRET",
-        "SOUNDCLOUD_CLIENT_ID",
-        "SOUNDCLOUD_CLIENT_SECRET",
-        "APPLE_TEAM_ID",
-        "APPLE_KEY_ID",
-        "APPLE_PRIVATE_KEY",
-        "APPLE_CLIENT_ID",
-        "APPLE_CLIENT_SECRET",
       ]),
     );
+  });
+
+  it("does not require credentials for waitlisted services", () => {
+    const names = secretNames(production);
+
+    expect(names).not.toContain("LASTFM_API_KEY");
+    expect(names).not.toContain("LASTFM_SHARED_SECRET");
+    expect(names).not.toContain("SOUNDCLOUD_CLIENT_ID");
+    expect(names).not.toContain("SOUNDCLOUD_CLIENT_SECRET");
+    expect(names).not.toContain("APPLE_TEAM_ID");
+    expect(names).not.toContain("APPLE_KEY_ID");
+    expect(names).not.toContain("APPLE_PRIVATE_KEY");
+    expect(names).not.toContain("APPLE_CLIENT_ID");
+    expect(names).not.toContain("APPLE_CLIENT_SECRET");
   });
 });
 

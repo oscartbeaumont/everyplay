@@ -41,7 +41,7 @@ Browser ── HTTPS ──> Worker (SSR + /api + /@user + OG)
 
 Workflow exports set `limits: { steps: 10000 }`; the default step cap is too low for large libraries.
 
-Secrets (set by Oscar in P0.4 and the service issues): `TOKEN_ENCRYPTION_KEY` (32 random bytes, base64), `SPOTIFY_CLIENT_SECRET`, `APPLE_*`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `LASTFM_API_KEY`, `LASTFM_SHARED_SECRET`, `SOUNDCLOUD_CLIENT_ID`, `SOUNDCLOUD_CLIENT_SECRET`. Plain text vars: `SPOTIFY_CLIENT_ID` (the browser no longer talks to Spotify), `PUBLIC_ORIGIN` (`https://everyplay.otbeaumont.me`).
+Secrets for live services (set by Oscar in P0.4 and the service issues): `TOKEN_ENCRYPTION_KEY` (32 random bytes, base64), `SPOTIFY_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. The waitlisted services' credentials (`APPLE_*`, `LASTFM_*`, `SOUNDCLOUD_*`) stay commented out in `cloudflare.config.ts` and `.dev.vars.example` until those services launch. Plain text vars: `SPOTIFY_CLIENT_ID` (the browser no longer talks to Spotify), `PUBLIC_ORIGIN` (`https://everyplay.otbeaumont.me`).
 
 Preview deploys keep no triggers (as today). OAuth only works on the production origin and on `localhost` redirect URIs registered per service; previews show the signed-out pages and fixture-driven QA.
 

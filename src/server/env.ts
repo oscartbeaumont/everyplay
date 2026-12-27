@@ -57,17 +57,20 @@ export interface Env {
 
   readonly TOKEN_ENCRYPTION_KEY: string;
   readonly SPOTIFY_CLIENT_SECRET: string;
-  readonly APPLE_TEAM_ID: string;
-  readonly APPLE_KEY_ID: string;
-  readonly APPLE_PRIVATE_KEY: string;
-  readonly APPLE_CLIENT_ID: string;
-  readonly APPLE_CLIENT_SECRET: string;
   readonly GOOGLE_CLIENT_ID: string;
   readonly GOOGLE_CLIENT_SECRET: string;
-  readonly LASTFM_API_KEY: string;
-  readonly LASTFM_SHARED_SECRET: string;
-  readonly SOUNDCLOUD_CLIENT_ID: string;
-  readonly SOUNDCLOUD_CLIENT_SECRET: string;
+
+  // Waitlisted services have no provider credentials yet, so these bindings
+  // are commented out of cloudflare.config.ts and stay optional until launch.
+  readonly APPLE_TEAM_ID?: string;
+  readonly APPLE_KEY_ID?: string;
+  readonly APPLE_PRIVATE_KEY?: string;
+  readonly APPLE_CLIENT_ID?: string;
+  readonly APPLE_CLIENT_SECRET?: string;
+  readonly LASTFM_API_KEY?: string;
+  readonly LASTFM_SHARED_SECRET?: string;
+  readonly SOUNDCLOUD_CLIENT_ID?: string;
+  readonly SOUNDCLOUD_CLIENT_SECRET?: string;
 }
 
 /** The Worker's bindings as an Effect service. */

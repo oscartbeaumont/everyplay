@@ -20,17 +20,20 @@ const env = {
 
   TOKEN_ENCRYPTION_KEY: bindings.secret(),
   SPOTIFY_CLIENT_SECRET: bindings.secret(),
-  APPLE_TEAM_ID: bindings.secret(),
-  APPLE_KEY_ID: bindings.secret(),
-  APPLE_PRIVATE_KEY: bindings.secret(),
-  APPLE_CLIENT_ID: bindings.secret(),
-  APPLE_CLIENT_SECRET: bindings.secret(),
   GOOGLE_CLIENT_ID: bindings.secret(),
   GOOGLE_CLIENT_SECRET: bindings.secret(),
-  LASTFM_API_KEY: bindings.secret(),
-  LASTFM_SHARED_SECRET: bindings.secret(),
-  SOUNDCLOUD_CLIENT_ID: bindings.secret(),
-  SOUNDCLOUD_CLIENT_SECRET: bindings.secret(),
+
+  // Waitlisted services do not have accounts yet, so their credentials are
+  // commented out until launch (issues #119, #121, #122, #137):
+  // APPLE_TEAM_ID: bindings.secret(),
+  // APPLE_KEY_ID: bindings.secret(),
+  // APPLE_PRIVATE_KEY: bindings.secret(),
+  // APPLE_CLIENT_ID: bindings.secret(),
+  // APPLE_CLIENT_SECRET: bindings.secret(),
+  // LASTFM_API_KEY: bindings.secret(),
+  // LASTFM_SHARED_SECRET: bindings.secret(),
+  // SOUNDCLOUD_CLIENT_ID: bindings.secret(),
+  // SOUNDCLOUD_CLIENT_SECRET: bindings.secret(),
 
   DB: bindings.d1({
     name: "spotistats",

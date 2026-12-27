@@ -23,30 +23,42 @@ import { createYouTubeMusicService } from "./youtube";
 export interface MusicServiceBindings {
   readonly SPOTIFY_CLIENT_ID: string;
   readonly SPOTIFY_CLIENT_SECRET: string;
-  readonly LASTFM_API_KEY: string;
-  readonly LASTFM_SHARED_SECRET: string;
   readonly GOOGLE_CLIENT_ID: string;
   readonly GOOGLE_CLIENT_SECRET: string;
-  readonly SOUNDCLOUD_CLIENT_ID: string;
-  readonly SOUNDCLOUD_CLIENT_SECRET: string;
-  readonly APPLE_TEAM_ID: string;
-  readonly APPLE_KEY_ID: string;
-  readonly APPLE_PRIVATE_KEY: string;
-  readonly APPLE_CLIENT_ID: string;
-  readonly APPLE_CLIENT_SECRET: string;
   readonly UPSTREAM_LIMITER: LimiterNamespace;
+  // Commented out of cloudflare.config.ts until their services launch.
+  readonly LASTFM_API_KEY?: string;
+  readonly LASTFM_SHARED_SECRET?: string;
+  readonly SOUNDCLOUD_CLIENT_ID?: string;
+  readonly SOUNDCLOUD_CLIENT_SECRET?: string;
+  readonly APPLE_TEAM_ID?: string;
+  readonly APPLE_KEY_ID?: string;
+  readonly APPLE_PRIVATE_KEY?: string;
+  readonly APPLE_CLIENT_ID?: string;
+  readonly APPLE_CLIENT_SECRET?: string;
 }
 
 export const musicServices = (
   bindings: MusicServiceBindings,
 ): readonly MusicService[] => [
   createSpotifyService(bindings),
-  createAppleMusicService(bindings),
+  createAppleMusicService({
+    ...bindings,
+    APPLE_TEAM_ID: bindings.APPLE_TEAM_ID ?? "",
+    APPLE_KEY_ID: bindings.APPLE_KEY_ID ?? "",
+    APPLE_PRIVATE_KEY: bindings.APPLE_PRIVATE_KEY ?? "",
+    APPLE_CLIENT_ID: bindings.APPLE_CLIENT_ID ?? "",
+    APPLE_CLIENT_SECRET: bindings.APPLE_CLIENT_SECRET ?? "",
+  }),
   lastfmService({
-    apiKey: bindings.LASTFM_API_KEY,
-    sharedSecret: bindings.LASTFM_SHARED_SECRET,
+    apiKey: bindings.LASTFM_API_KEY ?? "",
+    sharedSecret: bindings.LASTFM_SHARED_SECRET ?? "",
     upstream: Upstream.make({ UPSTREAM_LIMITER: bindings.UPSTREAM_LIMITER }),
   }),
   createYouTubeMusicService(bindings),
-  createSoundCloudService(bindings),
+  createSoundCloudService({
+    ...bindings,
+    SOUNDCLOUD_CLIENT_ID: bindings.SOUNDCLOUD_CLIENT_ID ?? "",
+    SOUNDCLOUD_CLIENT_SECRET: bindings.SOUNDCLOUD_CLIENT_SECRET ?? "",
+  }),
 ];

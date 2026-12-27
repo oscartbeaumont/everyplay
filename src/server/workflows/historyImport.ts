@@ -181,8 +181,8 @@ export class HistoryImportWorkflow extends WorkflowEntrypoint<Env> {
         scopes: identity.scopes.split(" ").filter((scope) => scope !== ""),
       };
       const client = lastfmClient({
-        apiKey: env.LASTFM_API_KEY,
-        sharedSecret: env.LASTFM_SHARED_SECRET,
+        apiKey: env.LASTFM_API_KEY ?? "",
+        sharedSecret: env.LASTFM_SHARED_SECRET ?? "",
         upstream: Upstream.make(env),
       });
 

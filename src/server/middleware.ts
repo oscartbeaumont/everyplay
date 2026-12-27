@@ -190,7 +190,14 @@ export default createMiddleware(
       db: env.DB,
       flags: env,
       tokenKey: env.TOKEN_ENCRYPTION_KEY,
-      bindings: workerEnv,
+      bindings: {
+        UPSTREAM_LIMITER: workerEnv.UPSTREAM_LIMITER,
+        APPLE_TEAM_ID: workerEnv.APPLE_TEAM_ID ?? "",
+        APPLE_KEY_ID: workerEnv.APPLE_KEY_ID ?? "",
+        APPLE_PRIVATE_KEY: workerEnv.APPLE_PRIVATE_KEY ?? "",
+        APPLE_CLIENT_ID: workerEnv.APPLE_CLIENT_ID ?? "",
+        APPLE_CLIENT_SECRET: workerEnv.APPLE_CLIENT_SECRET ?? "",
+      },
     }),
     // The generated bindings lose the self-referencing Durable Object classes
     // (T01); `env.ts` carries the accurate shape.
