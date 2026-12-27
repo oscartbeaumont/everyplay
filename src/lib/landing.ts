@@ -8,11 +8,14 @@ import type { ListeningInsights, ServiceId } from "~/api";
  * the primary action takes, where sign-in starts) live here instead of in JSX.
  */
 
-/** The contract's order, so the landing cannot disagree with `GET /api/config`. */
+/**
+ * The landing page's display order: Spotify first, then YouTube Music, then
+ * the rest in contract order.
+ */
 export const landingServiceOrder: readonly ServiceId[] = [
   "spotify",
-  "apple-music",
   "youtube-music",
+  "apple-music",
   "lastfm",
   "soundcloud",
 ];
@@ -41,7 +44,7 @@ export interface LandingService {
   readonly enabled: boolean;
 }
 
-/** Every service, in contract order, marked with whether the flag is on. */
+/** Every service, in display order, marked with whether the flag is on. */
 export function landingServices(
   enabled: readonly ServiceId[],
 ): readonly LandingService[] {
@@ -56,7 +59,7 @@ export function landingServices(
 }
 
 /**
- * The services a visitor can actually choose, in contract order.
+ * The services a visitor can actually choose, in display order.
  *
  * The landing dialog offers this list, so a disabled service is absent rather
  * than a button that fails.
@@ -72,7 +75,7 @@ export interface LandingConfigSource {
   readonly services: Record<ServiceId, { readonly enabled: boolean }>;
 }
 
-/** The flags that are on, in contract order. */
+/** The flags that are on, in display order. */
 export function enabledServices(config: LandingConfigSource): readonly ServiceId[] {
   return landingServiceOrder.filter((id) => config.services[id]?.enabled === true);
 }

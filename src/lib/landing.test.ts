@@ -26,14 +26,14 @@ const config = (enabled: readonly string[]) => ({
 });
 
 describe("landing services", () => {
-  it("lists every service in contract order, with a description for each", () => {
+  it("lists every service in display order, with a description for each", () => {
     const services = landingServices([]);
 
     expect(services.map((service) => service.id)).toEqual(landingServiceOrder);
     expect(services.map((service) => service.name)).toEqual([
       "Spotify",
-      "Apple Music",
       "YouTube Music",
+      "Apple Music",
       "Last.fm",
       "SoundCloud",
     ]);
@@ -71,7 +71,7 @@ describe("landing services", () => {
     expect(enabledServices(partial)).toEqual(["spotify"]);
   });
 
-  it("offers only the live services to sign in with, in contract order", () => {
+  it("offers only the live services to sign in with, in display order", () => {
     expect(signInChoices(["lastfm", "spotify"]).map((service) => service.id)).toEqual([
       "spotify",
       "lastfm",
