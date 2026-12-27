@@ -6,7 +6,7 @@ import { ctaLabel } from "~/lib/landing";
 import { buttonStyles } from "~/ui/Button";
 
 import { ArrowRightIcon } from "./Icons";
-import { SignInDialog } from "./SignInDialog";
+import { LandingSignInAction } from "./LandingSignInAction";
 
 /**
  * The phone row shares one line between the two buttons, so the size's 24px
@@ -54,15 +54,10 @@ export function StartActions(props: {
       <Show
         when={session.signedIn()}
         fallback={
-          <SignInDialog
-            enabled={props.enabled}
-            trigger={(triggerProps) => (
-              <button {...triggerProps} type="button" class={primaryClass()}>
-                {label()}
-                <ArrowRightIcon class="size-4" />
-              </button>
-            )}
-          />
+          <LandingSignInAction enabled={props.enabled} class={primaryClass()}>
+            {label()}
+            <ArrowRightIcon class="size-4" />
+          </LandingSignInAction>
         }
       >
         <a href="/overview" class={primaryClass()}>
