@@ -33,11 +33,18 @@ export class UpstreamLimiter extends DurableObject<Env> {
     }
 
     const now = Date.now();
-    const stored = await this.ctx.storage.get<BucketState>(STATE_KEY);
+    // Synchronous KV on SQLite-backed Durable Objects: no I/O await between
+    // reading and writing the bucket, so concurrent calls cannot interleave.
+    const stored = this.ctx.storage.kv.get<BucketState>(STATE_KEY);
     const state = stored ?? initialBucketState(limit, now);
     const outcome = acquire(state, limit, now, request);
 
-    await this.ctx.storage.put(STATE_KEY, outcome.state);
+    // A refusal is a pure function of the stored state and the clock, so only
+    // a grant changes the bucket. Skipping the write for retries and quota
+    // refusals avoids a hot-loop row write while callers wait.
+    if (outcome.result.kind === "granted") {
+      this.ctx.storage.kv.put(STATE_KEY, outcome.state);
+    }
 
     return outcome.result;
   }
@@ -51,10 +58,10 @@ export class UpstreamLimiter extends DurableObject<Env> {
     }
 
     const now = Date.now();
-    const stored = await this.ctx.storage.get<BucketState>(STATE_KEY);
+    const stored = this.ctx.storage.kv.get<BucketState>(STATE_KEY);
     const state = stored ?? initialBucketState(limit, now);
 
-    await this.ctx.storage.put(
+    this.ctx.storage.kv.put(
       STATE_KEY,
       report429(state, limit, now, retryAfterMs),
     );
