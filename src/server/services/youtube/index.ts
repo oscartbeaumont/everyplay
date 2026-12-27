@@ -799,6 +799,41 @@ export const createYouTubeMusicService = (
           capability: "savedAlbums",
         }),
       ),
+    // The totals come from one-row list calls instead of paging the whole
+    // library: opening a transfer must not read every liked video and
+    // subscription just to show a count.
+    counts: (connection) =>
+      Effect.all(
+        {
+          liked: getJson(
+            connection.accessToken,
+            apiUrl("/playlistItems", {
+              part: "id",
+              playlistId: likedVideosPlaylistId,
+              maxResults: "1",
+            }),
+            PlaylistItemList,
+            { cost: youtubeCost("*.list"), priority: "sync", scopes: [readScope] },
+          ),
+          subscriptions: getJson(
+            connection.accessToken,
+            apiUrl("/subscriptions", {
+              part: "id",
+              mine: "true",
+              maxResults: "1",
+            }),
+            SubscriptionList,
+            { cost: youtubeCost("*.list"), priority: "sync", scopes: [readScope] },
+          ),
+        },
+        { concurrency: 2 },
+      ).pipe(
+        Effect.map(({ liked, subscriptions }) => ({
+          likedTracks: liked.pageInfo?.totalResults ?? null,
+          savedAlbums: 0,
+          followedArtists: subscriptions.pageInfo?.totalResults ?? null,
+        })),
+      ),
     followedArtists: (connection) =>
       Stream.paginate<string | null, ReadonlyArray<ArtistRef>, ServiceError>(
         null,
