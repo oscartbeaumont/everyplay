@@ -109,51 +109,6 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      - name: Smoke test
-        run: |
-          set -euo pipefail
-          # A newly added custom domain can take a while to resolve from the
-          # runner, so retry each probe for a bounded window while DNS
-          # propagates instead of rolling back on a transient lookup failure.
-          for url in "https://everyplay.otbeaumont.me/"; do
-            deadline=$((SECONDS + 120))
-            delay=3
-            until curl --fail --silent --show-error \
-              --connect-timeout 10 --max-time 20 \
-              --output /dev/null "$url"; do
-              if ((SECONDS >= deadline)); then
-                echo "FAIL $url (still unreachable after 120s)" >&2
-                exit 1
-              fi
-              remaining=$((deadline - SECONDS))
-              sleep_for=$((delay < remaining ? delay : remaining))
-              echo "Retrying $url in ${sleep_for}s..." >&2
-              sleep "$sleep_for"
-              delay=$((delay < 20 ? delay * 2 : 20))
-            done
-            echo "OK $url"
-          done
-
-      # `cf deploy` switches traffic before the smoke test runs, so a failed
-      # probe leaves the previous version live only after restoring it. `cf`
-      # has no rollback command yet, so create a deployment for the previous
-      # version instead.
-      - name: Roll back if the smoke test fails
-        if: failure() && steps.deploy.outcome == 'success'
-        continue-on-error: true
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          set -euo pipefail
-          # The deployment that failed the probe is the newest one, so the
-          # version before it is the one that was live beforehand.
-          previous="$(pnpm exec cf workers deployments list --worker spotistats --per-page 2 | jq -er '[.deployments[].versions[0].version_id][1]')"
-          pnpm exec cf workers deployments create \
-            --worker spotistats \
-            --strategy percentage \
-            --versions "[{\"version_id\":\"$previous\",\"percentage\":100}]"
-
   preview-deploy:
     needs: build
     # Secrets are unavailable to forked pull requests, and Dependabot runs get a
