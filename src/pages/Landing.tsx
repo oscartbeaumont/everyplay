@@ -6,7 +6,7 @@ import { initialEnabledServices } from "~/lib/landing";
 
 import { FinalCta } from "~/components/landing/FinalCta";
 import { HeroMosaic } from "~/components/landing/HeroMosaic";
-import { CheckIcon, SpotifyMark } from "~/components/landing/Icons";
+import { CheckIcon } from "~/components/landing/Icons";
 import { LandingFooter } from "~/components/landing/LandingFooter";
 import { LandingNav } from "~/components/landing/LandingNav";
 import { PrivacySection } from "~/components/landing/PrivacySection";
@@ -45,9 +45,7 @@ export default function LandingPage() {
           <div class="grid items-center gap-8 md:gap-12 lg:gap-14 xl:grid-cols-[minmax(0,1fr)_640px]">
             <div class="min-w-0">
               <p class="mb-4 flex items-center gap-2 font-mono text-mono-data uppercase tracking-[0.1em] text-mute md:mb-5">
-                Formerly
-                <SpotifyMark class="size-[15px] shrink-0" />
-                <span class="text-ink">Spotistats</span>
+                Formerly <span class="text-ink">Spotistats</span>
               </p>
 
               <h1 class="max-w-[15ch] hyphens-auto text-display text-ink">

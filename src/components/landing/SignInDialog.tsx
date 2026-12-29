@@ -5,7 +5,7 @@ import { signInChoices } from "~/lib/landing";
 import { Dialog, DialogContent, DialogTrigger } from "~/ui/Dialog";
 import { ServiceIcon } from "~/ui/ServiceIcon";
 
-import { ArrowRightIcon, SpotifyMark } from "./Icons";
+import { ArrowRightIcon } from "./Icons";
 import { beginLandingSignIn } from "./landingSignIn";
 
 /** The trigger render function every landing sign-in entry point shares. */
@@ -57,18 +57,11 @@ export function SignInDialog(props: {
                     class={
                       "flex min-h-14 w-full items-center gap-3 rounded-control border p-3 text-left transition-colors duration-[var(--dur-hover)] " +
                       (service.id === "spotify"
-                        ? "border-[#1DB954]/35 bg-[#1DB954]/[0.07] hover:bg-[#1DB954]/15"
+                        ? "border-[#1ED760]/40 bg-surface hover:border-[#1ED760]/70"
                         : "border-line bg-surface hover:bg-prev/50")
                     }
                   >
-                    <Show
-                      when={service.id === "spotify"}
-                      fallback={
-                        <ServiceIcon service={service.id} tone="solid" />
-                      }
-                    >
-                      <SpotifyMark class="size-10" />
-                    </Show>
+                    <ServiceIcon service={service.id} tone="solid" />
                     <span class="min-w-0 flex-1 text-body font-semibold text-ink">
                       {service.name}
                     </span>

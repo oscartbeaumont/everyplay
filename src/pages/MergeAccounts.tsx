@@ -337,7 +337,7 @@ function AccountCard(props: {
           <For each={props.account.services}>
             {(service) => (
               <li class="inline-flex items-center gap-1.5 rounded-pill bg-paper px-2 py-1 text-small text-ink">
-                <ServiceIcon service={service} size="xs" />
+                <ServiceIcon service={service} size="sm" />
                 {serviceLabels[service]}
               </li>
             )}
