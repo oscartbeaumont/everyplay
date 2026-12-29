@@ -1,7 +1,4 @@
-import { Show } from "solid-js";
-
 import { readConfigSnapshot } from "~/client/config";
-import { useSession } from "~/client/session";
 import { initialEnabledServices } from "~/lib/landing";
 
 import { FinalCta } from "~/components/landing/FinalCta";
@@ -32,7 +29,6 @@ const trust = [
  * hydration. A page rendered without the snapshot falls back to Spotify only.
  */
 export default function LandingPage() {
-  const session = useSession();
   const enabled = initialEnabledServices(readConfigSnapshot());
 
   return (
@@ -67,13 +63,6 @@ export default function LandingPage() {
               </p>
 
               <StartActions enabled={enabled} class="mt-6 md:mt-7" />
-
-              <Show when={!session.signedIn()}>
-                <p class="mt-4 max-w-[520px] text-small leading-[1.5] text-mute md:mt-5">
-                  Used Spotistats before? Sign in above with the same account.
-                  Your saved history and settings are still here.
-                </p>
-              </Show>
 
               <ul class="flex flex-wrap items-center gap-x-5 gap-y-2 text-small text-mute max-md:hidden md:mt-6">
                 {trust.map((item) => (
