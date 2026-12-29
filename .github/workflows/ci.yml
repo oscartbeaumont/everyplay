@@ -112,10 +112,25 @@ jobs:
       - name: Smoke test
         run: |
           set -euo pipefail
+          # A newly added custom domain can take a while to resolve from the
+          # runner, so retry each probe for a bounded window while DNS
+          # propagates instead of rolling back on a transient lookup failure.
           for url in "https://everyplay.otbeaumont.me/"; do
-            curl --fail --silent --show-error \
-              --retry 5 --retry-all-errors --retry-delay 3 \
-              --output /dev/null "$url"
+            deadline=$((SECONDS + 120))
+            delay=3
+            until curl --fail --silent --show-error \
+              --connect-timeout 10 --max-time 20 \
+              --output /dev/null "$url"; do
+              if ((SECONDS >= deadline)); then
+                echo "FAIL $url (still unreachable after 120s)" >&2
+                exit 1
+              fi
+              remaining=$((deadline - SECONDS))
+              sleep_for=$((delay < remaining ? delay : remaining))
+              echo "Retrying $url in ${sleep_for}s..." >&2
+              sleep "$sleep_for"
+              delay=$((delay < 20 ? delay * 2 : 20))
+            done
             echo "OK $url"
           done
 
