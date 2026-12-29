@@ -286,6 +286,44 @@ export default function PrivacyPage() {
       ),
     },
     {
+      id: "google-user-data",
+      title: "Google user data we access",
+      body: (
+        <>
+          <p>
+            If you sign in with Google or connect YouTube Music, we access:
+          </p>
+          <ul class={legalList}>
+            <li>
+              <strong>Your Google profile</strong> (the <code>openid</code>,{" "}
+              <code>email</code> and <code>profile</code> scopes): your name,
+              email address and avatar, used to sign you in and create your
+              account.
+            </li>
+            <li>
+              <strong>Your YouTube library</strong> (the{" "}
+              <code>youtube.readonly</code> scope): your playlists, liked
+              videos and subscriptions, used to show them to you, include them
+              in a backup you ask for, and copy them to another service you
+              choose.
+            </li>
+            <li>
+              <strong>Write access to your YouTube account</strong> (the{" "}
+              <code>youtube</code> scope), requested only when you start a
+              transfer or restore into YouTube Music: used to create playlists,
+              add videos to them and like videos on your own account.
+            </li>
+          </ul>
+          <p>
+            We use this data only to provide those features to you. It is
+            stored on Cloudflare, encrypted in transit and at rest, with access
+            tokens encrypted before they are stored. We do not share it with
+            anyone else.
+          </p>
+        </>
+      ),
+    },
+    {
       id: "youtube-api-services",
       title: "YouTube API Services",
       body: (
@@ -308,8 +346,24 @@ export default function PrivacyPage() {
             <External href="https://developers.google.com/terms/api-services-user-data-policy">
               Google API Services User Data Policy
             </External>
-            , including the Limited Use requirements. YouTube library details
-            held for a transfer or backup are deleted within 30 days.
+            , including the Limited Use requirements.
+          </p>
+          <p>
+            YouTube library data read for a transfer or backup (playlists,
+            liked videos and subscriptions) is held only for that job and is
+            deleted within 30 days. Your Google account name, email address and
+            avatar, and the access tokens for your connection, are kept until
+            you disconnect YouTube Music or delete your account. People who run
+            Everyplay do not read your Google user data, except with your
+            consent, to investigate abuse or a security issue, or where the law
+            requires it. Google user data is never sent to our analytics
+            provider.
+          </p>
+          <p>
+            YouTube Music transfers only change your own account, and only in
+            the way you asked: creating a playlist, adding the videos you chose
+            to it, and liking the videos you chose to like. Everyplay never
+            uploads videos, comments, or posts for you.
           </p>
           <p>
             You can revoke our access to your Google account at any time at{" "}
@@ -402,10 +456,11 @@ export default function PrivacyPage() {
       title: "Contact",
       body: (
         <p>
-          For questions about this policy or to make a privacy request,{" "}
-          <External href={githubIssues}>open an issue on GitHub</External>. Do
-          not include personal information in a public issue; we will arrange a
-          private way to continue if needed.
+          For questions about this policy or to make a privacy request, email{" "}
+          <External href="mailto:oscar@otbeaumont.me">oscar@otbeaumont.me</External>.
+          You can also{" "}
+          <External href={githubIssues}>open an issue on GitHub</External>, but
+          do not include personal information in a public issue.
         </p>
       ),
     },
@@ -414,7 +469,7 @@ export default function PrivacyPage() {
   return (
     <LegalLayout
       title="Privacy policy"
-      updated="27 December 2026"
+      updated="29 December 2026"
       intro={
         <p>
           Everyplay keeps a copy of your listening history so you can view it,

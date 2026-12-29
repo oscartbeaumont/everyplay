@@ -74,9 +74,9 @@ export function bootstrapClient(session: SessionStore): void {
   // Identify from the server-rendered account so analytics sees the signed-in
   // person on any route, not only after visiting Settings.
   if (state.status === "signed-in") {
-    identifyUser(state.data.account.id, {
-      username: state.data.account.displayName,
-    });
+    // Only the account id is sent: names and emails from a provider (Google
+    // included) never reach analytics.
+    identifyUser(state.data.account.id, {});
 
     if (takeLoginAttempt(window.sessionStorage)) {
       capture("login_succeeded", {});
