@@ -1,8 +1,14 @@
 # Every secret the Worker expects, with empty values.
 #
-# Copy to `.dev.vars` and fill in throwaway local values; the real ones live in
-# the Cloudflare dashboard (P0.4 and issues #118 to #122). `.dev.vars` is
-# gitignored and must never be committed.
+# Copy to `.dev.vars` and fill in throwaway local values. Production secrets
+# are managed with the cf CLI, not the Cloudflare dashboard:
+#
+#   pnpm secrets:list
+#   pnpm secrets:set TOKEN_ENCRYPTION_KEY
+#
+# `secrets:set` prompts for the value without echoing it. Dashboard edits
+# create a `dash` deployment that cf compares with the committed config on the
+# next production deploy. `.dev.vars` is gitignored and must never be committed.
 
 TOKEN_ENCRYPTION_KEY=
 SPOTIFY_CLIENT_SECRET=

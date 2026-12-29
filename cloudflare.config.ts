@@ -11,7 +11,7 @@ const WORKER_NAME = "spotistats";
 /** Workflow names are account-wide, so they carry the Worker's name too. */
 const workflowName = (name: string) => `${WORKER_NAME}-${name}`;
 
-/** Everything the Worker can reach, plus the secrets Oscar sets in P0.4. */
+/** Everything the Worker can reach, plus the secrets set with `pnpm secrets:set`. */
 const env = {
   // The browser no longer talks to Spotify; only the Worker holds the
   // credentials now.

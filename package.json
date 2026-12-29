@@ -18,7 +18,9 @@
     "test": "vitest run",
     "cf-typegen": "cf workers types",
     "db:migrate:local": "cf d1 migrations apply 7529dabd-7b6d-42f6-ac94-ddc3db1332ab --local --persist-to .cloudflare/state",
-    "db:migrate:remote": "cf d1 migrations apply 7529dabd-7b6d-42f6-ac94-ddc3db1332ab"
+    "db:migrate:remote": "cf d1 migrations apply 7529dabd-7b6d-42f6-ac94-ddc3db1332ab",
+    "secrets:list": "cf workers secrets list --worker spotistats",
+    "secrets:set": "cf workers secrets update --worker spotistats --type secret_text"
   },
   "dependencies": {
     "@cf-wasm/og": "^0.8.1",

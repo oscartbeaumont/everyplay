@@ -28,3 +28,17 @@ Recording your history is opt-in. Public profiles never show timestamps, recent 
 ## Contributing
 
 Everyplay is built with [SolidJS](https://www.solidjs.com), [Effect](https://effect.website), [Vite](https://vite.dev) and [Tailwind CSS](https://tailwindcss.com). It runs on [Cloudflare Workers](https://workers.cloudflare.com) using [Durable Objects](https://developers.cloudflare.com/durable-objects/), [D1](https://developers.cloudflare.com/d1/), [R2](https://developers.cloudflare.com/r2/) and [Queues](https://developers.cloudflare.com/queues/). Design and architecture notes are in [`docs/redesign`](docs/redesign).
+
+### Deploying
+
+Every push to `main` deploys the prebuilt Worker with `cf deploy --prebuilt --mode production` after CI passes. `cloudflare.config.ts` is the source of truth for Worker configuration; change bindings and triggers through git rather than the Cloudflare dashboard.
+
+Production secrets are managed with the `cf` CLI so rotations don't create a `dash` deployment:
+
+```sh
+pnpm secrets:list
+pnpm secrets:set GOOGLE_CLIENT_SECRET  # prompts for the value without echoing it
+pnpm exec cf workers secrets delete --worker spotistats OLD_SECRET
+```
+
+Editing the Worker in the Cloudflare dashboard marks the latest deployment as dashboard-sourced, and `cf deploy` can then abort on a false-positive `tail_consumers: []` diff ([cloudflare/cf#466](https://github.com/cloudflare/cf/issues/466)). If that happens, check the diff for real changes and run `pnpm exec cf deploy --prebuilt --mode production --force` once; that deployment is CLI-sourced, so later deploys pass normally. Using the CLI secret commands above avoids needing this.
