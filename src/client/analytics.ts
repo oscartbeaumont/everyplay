@@ -10,7 +10,7 @@
  */
 
 import { Option, Predicate, Schema } from "effect";
-import type { CaptureResult, Properties } from "posthog-js";
+import type { CaptureOptions, CaptureResult, Properties } from "posthog-js";
 import type posthog from "posthog-js";
 
 import type {
@@ -396,8 +396,12 @@ type NoProperties = Record<string, never>;
 export interface AnalyticsEvents {
   /** A client-side navigation, so PostHog's funnel sees every page. */
   page_view: { page: RoutePage; path: string };
-  /** A visitor pressed one of the sign-in buttons. */
-  login_started: { source: "signin_page" | "landing" };
+  /**
+   * A visitor started a service's OAuth flow. `service` shows which service
+   * people choose and whether the one-click Spotify action converts, and it is
+   * sent immediately so the event survives the full-page OAuth navigation.
+   */
+  login_started: { source: "signin_page" | "landing"; service: ServiceId };
   login_succeeded: NoProperties;
   login_failed: { reason: LoginFailureReason };
   logout: NoProperties;
@@ -448,4 +452,30 @@ export function capture<K extends keyof AnalyticsEvents>(
   properties: AnalyticsEvents[K],
 ): void {
   runAnalytics((posthog) => posthog.capture(event, properties));
+}
+
+/**
+ * Options for an event that must leave before the page navigates away.
+ *
+ * The default batched queue is lost when a full-page OAuth redirect unloads
+ * the page; a sendBeacon with `send_instantly` survives that navigation.
+ */
+export const beforeNavigationCaptureOptions: CaptureOptions = {
+  transport: "sendBeacon",
+  send_instantly: true,
+};
+
+/**
+ * Records a product event that must arrive before a full-page navigation.
+ *
+ * Same no-op in development and during server render as `capture`; only the
+ * delivery path differs so the event is not dropped when the page unloads.
+ */
+export function captureImmediately<K extends keyof AnalyticsEvents>(
+  event: K,
+  properties: AnalyticsEvents[K],
+): void {
+  runAnalytics((posthog) =>
+    posthog.capture(event, properties, beforeNavigationCaptureOptions),
+  );
 }

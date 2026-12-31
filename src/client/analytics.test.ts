@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 import { UpstreamError } from "~/api";
 
 import {
+  beforeNavigationCaptureOptions,
+  captureImmediately,
   isChunkLoadError,
   isHandledError,
   isInjectedScriptError,
@@ -39,6 +41,24 @@ const exception = (
     ...properties,
     $exception_list: [{ stacktrace: { frames } }],
   },
+});
+
+describe("before-navigation capture", () => {
+  it("sends immediately over sendBeacon so the event survives an OAuth redirect", () => {
+    expect(beforeNavigationCaptureOptions).toEqual({
+      transport: "sendBeacon",
+      send_instantly: true,
+    });
+  });
+
+  it("is a no-op without a browser analytics client", () => {
+    expect(() =>
+      captureImmediately("login_started", {
+        source: "landing",
+        service: "spotify",
+      }),
+    ).not.toThrow();
+  });
 });
 
 describe("loginFailureReason", () => {

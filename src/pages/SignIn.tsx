@@ -2,7 +2,7 @@ import { useSearchParams } from "@solidjs/router";
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 
 import type { ServiceId } from "~/api";
-import { capture, loginFailureReason } from "~/client/analytics";
+import { capture, captureImmediately, loginFailureReason } from "~/client/analytics";
 import { api } from "~/client/api";
 import { readConfigSnapshot } from "~/client/config";
 import { clearReloginNotice, readReloginNotice } from "~/client/session";
@@ -300,7 +300,7 @@ export default function SignInPage() {
 function startSignIn(service: ServiceId): void {
   rememberLastUsedService(window.localStorage, service);
   beginLoginAttempt(window.sessionStorage);
-  capture("login_started", { source: "signin_page" });
+  captureImmediately("login_started", { source: "signin_page", service });
   clearReloginNotice(window.sessionStorage);
 }
 
