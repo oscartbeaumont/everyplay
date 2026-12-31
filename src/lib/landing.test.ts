@@ -147,7 +147,7 @@ describe("primary sign-in service", () => {
 });
 
 describe("secondary sign-in choices", () => {
-  it("lists the enabled services other than Spotify", () => {
+  it("lists the enabled services other than Spotify when it is the primary", () => {
     expect(
       otherSignInChoices(["spotify", "youtube-music", "lastfm"]).map(
         (service) => service.id,
@@ -158,6 +158,11 @@ describe("secondary sign-in choices", () => {
   it("is empty when Spotify is alone or nothing is live", () => {
     expect(otherSignInChoices(["spotify"])).toEqual([]);
     expect(otherSignInChoices([])).toEqual([]);
+  });
+
+  it("is empty without Spotify because the primary action is already a picker", () => {
+    expect(otherSignInChoices(["youtube-music"])).toEqual([]);
+    expect(otherSignInChoices(["youtube-music", "lastfm"])).toEqual([]);
   });
 });
 

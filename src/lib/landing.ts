@@ -150,15 +150,22 @@ export function primarySignInService(
 }
 
 /**
- * The enabled services other than Spotify, for the secondary sign-in link.
+ * The services the secondary "another service" control can reach.
  *
- * Empty when Spotify is the only live service or every service is off, so the
- * primary actions do not show a redundant "another service" control.
+ * Empty unless the primary action is the one-click Spotify link and a second
+ * service is live. Without Spotify the picker already offers every choice, and
+ * with Spotify alone there is nothing else to choose, so neither case should
+ * show a second control or repeat the only option.
  */
 export function otherSignInChoices(
   enabled: readonly ServiceId[],
 ): readonly LandingService[] {
-  return signInChoices(enabled).filter((service) => service.id !== "spotify");
+  const choices = signInChoices(enabled);
+
+  if (!choices.some((service) => service.id === "spotify")) return [];
+  if (choices.length < 2) return [];
+
+  return choices.filter((service) => service.id !== "spotify");
 }
 
 /**
