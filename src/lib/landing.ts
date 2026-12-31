@@ -99,17 +99,16 @@ export function initialEnabledServices(
 /**
  * What the primary call to action says.
  *
- * One live service is named directly ("Connect Spotify"). More than one needs a
- * choice, so it becomes "Get started" and the page opens a picker. A service
- * other than Spotify is also "Get started": the Spotify wording would be wrong.
+ * The page's primary action is always a one-click Spotify sign-in while
+ * Spotify is live, even with other services enabled, so it is named directly
+ * ("Connect Spotify"). Without Spotify it is "Get started": a different
+ * service may need a picker, and the Spotify wording would be wrong.
  */
 export function ctaLabel(enabled: readonly ServiceId[]): string {
-  return enabled.length === 1 && enabled[0] === "spotify"
-    ? "Connect Spotify"
-    : "Get started";
+  return enabled.includes("spotify") ? "Connect Spotify" : "Get started";
 }
 
-/** Whether the primary action needs a service picker rather than a direct link. */
+/** Whether the nav action needs a service picker rather than a direct link. */
 export function needsServicePicker(enabled: readonly ServiceId[]): boolean {
   return enabled.length > 1;
 }
@@ -119,7 +118,8 @@ export function needsServicePicker(enabled: readonly ServiceId[]): boolean {
  *
  * Exactly one live service needs no choice, so its buttons can link straight
  * into OAuth. Zero keeps the dialog's no-services state and more than one
- * keeps the picker.
+ * keeps the picker. The nav uses this so YouTube Music users always see the
+ * service choice; the primary call to action uses `primarySignInService`.
  */
 export function directSignInService(
   enabled: readonly ServiceId[],
@@ -129,6 +129,36 @@ export function directSignInService(
   if (choices.length !== 1) return null;
 
   return choices[0]?.id ?? null;
+}
+
+/**
+ * The service the page's primary call to action starts without a dialog.
+ *
+ * Spotify is the product's primary sign-in, so its hero, final and sample
+ * buttons go straight to Spotify OAuth even when YouTube Music is also live.
+ * When Spotify is off, the single-service rule still links to the one service
+ * that is available, and a choice or no services falls back to the dialog.
+ */
+export function primarySignInService(
+  enabled: readonly ServiceId[],
+): ServiceId | null {
+  const choices = signInChoices(enabled);
+
+  if (choices.some((service) => service.id === "spotify")) return "spotify";
+
+  return directSignInService(enabled);
+}
+
+/**
+ * The enabled services other than Spotify, for the secondary sign-in link.
+ *
+ * Empty when Spotify is the only live service or every service is off, so the
+ * primary actions do not show a redundant "another service" control.
+ */
+export function otherSignInChoices(
+  enabled: readonly ServiceId[],
+): readonly LandingService[] {
+  return signInChoices(enabled).filter((service) => service.id !== "spotify");
 }
 
 /**

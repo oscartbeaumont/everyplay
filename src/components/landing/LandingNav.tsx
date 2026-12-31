@@ -18,9 +18,11 @@ import { LandingSignInAction } from "./LandingSignInAction";
  * starts as the wrong control; it fades in once hydration has settled, with
  * its space reserved so the logo does not move.
  *
- * Signed out, the button opens the same dialog as the hero and final call to
- * action. The service list comes from the embedded server snapshot, so the
- * button and dialog agree with the server HTML from the first paint.
+ * Signed out, the button opens the service dialog whenever there is more than
+ * one service, unlike the hero and final call to action's Spotify-first link:
+ * the nav is the obvious entry point for YouTube Music visitors. The service
+ * list comes from the embedded server snapshot, so the button and dialog agree
+ * with the server HTML from the first paint.
  */
 export function LandingNav() {
   const session = useSession();
@@ -56,6 +58,7 @@ export function LandingNav() {
             fallback={
               <LandingSignInAction
                 enabled={enabled}
+                preferSpotify={false}
                 class="no-underline inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-control bg-ink px-3.5 text-small font-semibold text-white transition-colors duration-[var(--dur-hover)] hover:bg-ink/90 md:h-10 md:px-4"
               >
                 Sign in
