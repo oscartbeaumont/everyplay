@@ -62,8 +62,13 @@ export function SignInDialog(props: {
                     }
                   >
                     <ServiceIcon service={service.id} tone="solid" />
-                    <span class="min-w-0 flex-1 text-body font-semibold text-ink">
-                      {service.name}
+                    <span class="min-w-0 flex-1">
+                      <span class="block text-body font-semibold text-ink">
+                        {service.name}
+                      </span>
+                      <span class="block text-small text-mute">
+                        {service.description}
+                      </span>
                     </span>
                     <ArrowRightIcon class="size-4 shrink-0 text-mute" />
                   </button>

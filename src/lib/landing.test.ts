@@ -13,7 +13,9 @@ import {
   landingServiceOrder,
   landingServices,
   needsServicePicker,
+  otherSignInChoices,
   percentChange,
+  primarySignInService,
   sampleHeadline,
   serviceDescriptions,
   servicesSummary,
@@ -97,13 +99,15 @@ describe("the primary action", () => {
     expect(needsServicePicker(["spotify"])).toBe(false);
   });
 
-  it("asks the visitor to get started when there is a choice", () => {
-    expect(ctaLabel(["spotify", "apple-music"])).toBe("Get started");
-    expect(needsServicePicker(["spotify", "apple-music"])).toBe(true);
+  it("keeps naming Spotify when another service is also live", () => {
+    expect(ctaLabel(["spotify", "youtube-music"])).toBe("Connect Spotify");
+    // The nav still needs the picker when there is a choice.
+    expect(needsServicePicker(["spotify", "youtube-music"])).toBe(true);
   });
 
   it("does not name Spotify when a different service is the only one live", () => {
     expect(ctaLabel(["apple-music"])).toBe("Get started");
+    expect(ctaLabel(["youtube-music"])).toBe("Get started");
   });
 
   it("still offers a path when every service is off", () => {
@@ -120,7 +124,45 @@ describe("direct sign-in", () => {
 
   it("keeps the dialog when there is a choice or no service is live", () => {
     expect(directSignInService(["spotify", "lastfm"])).toBeNull();
+    expect(directSignInService(["spotify", "youtube-music"])).toBeNull();
     expect(directSignInService([])).toBeNull();
+  });
+});
+
+describe("primary sign-in service", () => {
+  it("prefers Spotify even when YouTube Music is also live", () => {
+    expect(primarySignInService(["spotify", "youtube-music"])).toBe("spotify");
+    expect(primarySignInService(["youtube-music", "spotify"])).toBe("spotify");
+    expect(primarySignInService(["spotify"])).toBe("spotify");
+  });
+
+  it("falls back to the single-service link when Spotify is off", () => {
+    expect(primarySignInService(["youtube-music"])).toBe("youtube-music");
+    expect(primarySignInService(["youtube-music", "apple-music"])).toBeNull();
+  });
+
+  it("keeps the dialog when no service is live", () => {
+    expect(primarySignInService([])).toBeNull();
+  });
+});
+
+describe("secondary sign-in choices", () => {
+  it("lists the enabled services other than Spotify when it is the primary", () => {
+    expect(
+      otherSignInChoices(["spotify", "youtube-music", "lastfm"]).map(
+        (service) => service.id,
+      ),
+    ).toEqual(["youtube-music", "lastfm"]);
+  });
+
+  it("is empty when Spotify is alone or nothing is live", () => {
+    expect(otherSignInChoices(["spotify"])).toEqual([]);
+    expect(otherSignInChoices([])).toEqual([]);
+  });
+
+  it("is empty without Spotify because the primary action is already a picker", () => {
+    expect(otherSignInChoices(["youtube-music"])).toEqual([]);
+    expect(otherSignInChoices(["youtube-music", "lastfm"])).toEqual([]);
   });
 });
 

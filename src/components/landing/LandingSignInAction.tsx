@@ -2,7 +2,7 @@ import { Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 
 import type { ServiceId } from "~/api";
-import { directSignInService } from "~/lib/landing";
+import { directSignInService, primarySignInService } from "~/lib/landing";
 
 import { directSignInClick, directSignInHref } from "./landingSignIn";
 import { SignInDialog } from "./SignInDialog";
@@ -10,19 +10,28 @@ import { SignInDialog } from "./SignInDialog";
 /**
  * A landing sign-in entry point that skips the dialog when there is no choice.
  *
- * With one service live its button is a real OAuth link, with the safe
+ * The primary actions prefer Spotify, so with Spotify live their button is a
+ * real Spotify OAuth link even when another service is also on, with the safe
  * fallback timezone in the href and the browser's own zone filled in on click.
- * With several live services, or none, it keeps the dialog: the picker when
+ * The nav passes `preferSpotify={false}` so it keeps the picker whenever there
+ * is a choice. Without a direct service it keeps the dialog: the picker when
  * there is a choice and the unavailable notice when every service is off.
  */
 export function LandingSignInAction(props: {
   enabled: readonly ServiceId[];
   class: string;
+  /** Whether the one-click Spotify action wins over the picker. */
+  preferSpotify?: boolean;
   children: JSX.Element;
 }) {
+  const directService = () =>
+    (props.preferSpotify ?? true)
+      ? primarySignInService(props.enabled)
+      : directSignInService(props.enabled);
+
   return (
     <Show
-      when={directSignInService(props.enabled)}
+      when={directService()}
       fallback={
         <SignInDialog
           enabled={props.enabled}

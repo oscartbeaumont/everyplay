@@ -219,7 +219,7 @@ export function SampleOverview(props: { enabled: readonly ServiceId[] }) {
             sync.
           </p>
         </div>
-        <StartActions enabled={props.enabled} sampleLink={false} />
+        <StartActions enabled={props.enabled} tone="ink" sampleLink={false} />
       </section>
     </main>
   );

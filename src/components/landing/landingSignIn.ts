@@ -1,5 +1,5 @@
 import type { ServiceId } from "~/api";
-import { capture } from "~/client/analytics";
+import { captureImmediately } from "~/client/analytics";
 import { authStartPath } from "~/lib/landing";
 import { beginLoginAttempt, rememberLastUsedService } from "~/lib/signin";
 
@@ -19,7 +19,7 @@ export function browserTimezone(): string {
 export function beginLandingSignIn(service: ServiceId): void {
   rememberLastUsedService(window.localStorage, service);
   beginLoginAttempt(window.sessionStorage);
-  capture("login_started", { source: "landing" });
+  captureImmediately("login_started", { source: "landing", service });
   window.location.assign(authStartPath(service, browserTimezone()));
 }
 
